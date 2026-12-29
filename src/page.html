@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>B♭クラリネット音源</title>
+<meta name="claude:search" content="ベーム式 B♭ クラリネットを物理モデルで鳴らす楽器ページ。リード、内径のテーパー、24 個の音孔をその場で計算し、画面の鍵盤、PC キーボード、MIDI で演奏する。音名は実音、五線譜は B♭ 管の記譜。黒い管と銀のキーの図に、管内の圧力波と開いた孔が動いて見える。口の断面、リードの先端、息の圧力も同じ画面で動く。Playable physical modeling clarinet synthesizer, virtual instrument.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Noto+Music&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#6d1029;--deep:#4d0719;--ink:#fff3ee;--soft:#f0c4c0;--wave:#8ff0df;--silver:#d9dde2;--wood:#17110f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New","Yu Gothic UI","Hiragino Sans",sans-serif;overflow-x:clip}
+.w{max-width:1240px;margin:auto;padding-inline:max(16px,3vw)}
+header{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between;padding-block:12px 4px}
+h1{font-size:clamp(22px,2.6vw,30px);line-height:1.1;margin:0;font-weight:700}h2{font-size:22px;margin:0 0 12px;line-height:1.25}
+button,select{font:inherit;color:var(--ink);background:var(--deep);border:1px solid #a8475c;border-radius:8px;min-height:44px;padding:6px 14px;cursor:pointer}
+button:hover{background:#3a0412}button[aria-pressed=true]{background:var(--ink);color:var(--deep)}
+:focus-visible{outline:3px solid var(--wave);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#stage,#photo{display:block;width:100%;height:clamp(120px,22vh,250px)}#show.big :is(#stage,#photo){height:clamp(250px,34vw,430px)}#pic{position:relative}#nm{position:absolute;left:calc(max(0px,(100% - 1240px)/2) + max(16px,3vw));top:0;pointer-events:none;display:flex;gap:8px;align-items:baseline}#photo{touch-action:none;cursor:grab;-webkit-mask-image:linear-gradient(#0000,#000 12%,#000 86%,#0000);mask-image:linear-gradient(#0000,#000 12%,#000 86%,#0000)}[hidden]{display:none!important}#vw{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}#vw button{flex:none;font-size:14px;padding:4px 12px}@media(min-width:761px){#vw button,header button{min-height:36px;padding-block:2px}}#hint{padding-bottom:20px;font-size:14px;color:var(--soft)}
+#body{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr) minmax(0,1.15fr);gap:4px 28px;padding-block:6px 6px}#body h2{font-size:16px;margin:0 0 4px;display:flex;justify-content:space-between;align-items:center;gap:8px;height:30px}#body h2 output{font-size:22px;font-weight:700}#pv{font-size:26px!important}
+#emb,#mpc{display:block;width:100%;height:clamp(170px,31vh,340px)}#air{display:block;width:100%;height:calc(clamp(170px,31vh,340px) - 84px)}#emt{grid-column:1/-1;margin:0;font-size:14px;min-height:1.6em;color:var(--soft)}
+.ga{display:grid;grid-template-columns:4.4em minmax(0,1fr) 5.6em;gap:10px;align-items:center;height:28px;font-size:14px}.ga i{height:8px;border-radius:4px;background:var(--deep);position:relative}.ga b{position:absolute;left:0;top:0;height:100%;border-radius:4px;background:var(--wave)}.ga .pt{width:14px;height:14px;top:-3px;border-radius:50%;margin-left:-7px}.ga output{text-align:right;color:var(--ink)}
+figure{margin:0;text-align:center}figcaption{font-size:13px;color:var(--soft)}#staff{height:140px;width:170px;max-width:100%}
+.now{display:grid;grid-template-columns:minmax(0,1.1fr) 170px minmax(0,1fr);gap:8px 32px;align-items:center;padding-block:16px}
+#name{font-size:38px;font-weight:700;line-height:1}#real,#fing,#msg{color:var(--soft)}#fing{min-height:3.2em}
+#spec{width:100%;height:110px;display:block}
+.keys{background:var(--deep);padding-block:10px 12px}.scroll{overflow-x:auto}
+#kb{position:relative;height:clamp(120px,17vh,170px);min-width:760px;touch-action:none;user-select:none;-webkit-user-select:none}
+#kb div{position:absolute;top:0;border-radius:0 0 6px 6px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding-bottom:6px;font-size:13px;line-height:1.25;cursor:pointer}
+#kb .wk{height:100%;background:#fbf4ee;color:#4d0719;border:1px solid #4d0719}#kb .bk{height:60%;background:#1a1210;color:#f0c4c0;z-index:1}
+#kb .on{background:var(--wave);color:#0c2b27}
+#kb small{font-size:13px;opacity:.75}
+.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:14px 32px;margin-top:14px}
+label{display:block}label span{display:flex;justify-content:space-between;gap:8px}output{color:var(--wave);font-variant-numeric:tabular-nums}
+label small{display:block;color:var(--soft);font-size:13px;line-height:1.4}
+input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--wave);cursor:pointer}label select{width:100%}
+section{padding-block:26px}.src{background:var(--deep)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:20px 40px}.two h3{margin:0 0 6px;font-size:17px;color:var(--wave)}ul{margin:0;padding-left:1.2em}a{color:var(--wave)}
+#mv{display:none;margin-top:10px}@media(max-width:800px){#mv{display:flex}}
+#kb .no{opacity:.35}
+@media(max-width:760px){.now{grid-template-columns:minmax(0,1fr) 150px}#spec{grid-column:1/-1}#body{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:6px 18px}#body>:first-child{grid-column:1/-1}#emb{height:min(48vw,31vh)}#mpc{height:190px}#air{height:106px}#body h2 output{font-size:16px}#pv{font-size:20px!important}.ga{grid-template-columns:4.2em minmax(0,1fr) 4.9em;gap:6px;font-size:13px}#body h2{font-size:14px;white-space:nowrap}#emt{min-height:3.2em}#msg{font-size:13px;line-height:1.4}header .row{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}header button{flex:none;font-size:14px;padding:4px 12px}#photo,#stage{height:clamp(110px,17vh,200px)}#nm{top:-6px}#name{font-size:30px}}
+#look{display:none}
+body.look{overflow:hidden}body.look #show{position:fixed;inset:0;z-index:20;background:var(--bg);display:grid;grid-template:minmax(0,1fr) auto/minmax(0,1fr) 350px;height:100dvh}body.look #pic{grid-area:1/1}body.look #show #photo{height:100%;-webkit-mask-image:none;mask-image:none}body.look #nm{display:none}
+body.look #vw{grid-area:2/1;margin:0;max-width:none;padding-block:10px}body.look #vw :is([data-v=cut],#wv,#lookon){display:none}
+body.look #look{grid-area:1/2/3/3;display:flex;flex-direction:column;background:var(--deep);min-height:0}
+#lkh{padding:12px 16px 10px;display:grid;gap:10px;border-bottom:1px solid #a8475c}#lkh div{display:flex;gap:8px;align-items:center;justify-content:space-between}#lkh h2{font-size:18px;margin:0}#look button[aria-pressed=true]{background:var(--ink);color:var(--deep)}#look button{min-height:36px;padding:2px 12px;font-size:14px}#lkh .q button{flex:auto;padding:2px 8px;white-space:nowrap}
+#lkl{overflow-y:auto;padding:4px 16px 24px;overscroll-behavior:contain}#lkl fieldset{border:0;margin:14px 0 0;padding:0}#lkl legend{display:contents}
+.sw{display:flex;align-items:center;gap:8px;min-height:40px}.sw label{flex:1;display:flex;align-items:center;gap:12px;min-height:40px;cursor:pointer;line-height:1.35}.sw.gp{font-weight:700;border-bottom:1px solid #7d2a3f}
+.sw input{appearance:none;-webkit-appearance:none;flex:none;width:40px;height:22px;margin:0;border-radius:11px;background:#2a030d;border:1px solid #c98291;position:relative;cursor:pointer}.sw input::before{content:"";position:absolute;left:2px;top:2px;width:16px;height:16px;border-radius:50%;background:#c98291}.sw input:checked{background:var(--wave);border-color:var(--wave)}.sw input:checked::before{left:20px;background:#0c2b27}.sw input:indeterminate{background:#4d7d78;border-color:var(--wave)}.sw input:indeterminate::before{left:11px;background:var(--ink)}
+#look .sw button{flex:none;min-height:32px;padding:0 9px;font-size:13px;color:var(--soft);background:none;border-color:#7d2a3f}#look .sw button:hover{color:var(--ink);background:#3a0412}
+@media(max-width:760px){body.look #show{grid-template:minmax(0,1fr) auto minmax(0,46dvh)/minmax(0,1fr)}body.look #look{grid-area:3/1}body.look #vw{padding-block:6px}#lkh{padding-block:8px}}
+#cp{margin-top:20px;align-items:center}#cps{overflow-wrap:anywhere;user-select:all}#paste{font:inherit;color:var(--ink);background:var(--deep);border:1px solid #a8475c;border-radius:8px;min-height:44px;padding:6px 14px;flex:1 1 240px;max-width:420px}#paste::placeholder{color:var(--soft);opacity:1}
+</style></head><body>
+<div class="w"><header><h1>B♭クラリネット（ベーム式）</h1>
+<div class="row"><button id="demo">試し吹き</button><button id="tune">曲を聴く</button><select id="song" aria-label="曲を選ぶ"><option value="bee">熊蜂の飛行</option><option value="cap">カヴァッリーニ: カプリス 第 8 番</option><option value="moz">モーツァルト: K.581 第 2 楽章</option></select><button id="rhap">グリッサンドの見本</button><button id="midi">MIDI をつなぐ</button><button id="stop">音を止める</button></div></header>
+<div id="msg" role="status">鍵盤か PC キー（Z〜M、Q〜P）で鳴ります。←→ でオクターブ移動、鳴らしながらホイールか ↓ でベンド。</div></div>
+<div id="show"><div id="pic"><canvas id="photo" role="img" aria-label="クラリネット。演奏に合わせてキィが動く"></canvas><canvas id="stage" role="img" aria-label="管の断面と音孔、管内の圧力波" hidden></canvas><div id="nm"><span id="name">–</span><span id="real">実音</span></div></div>
+<div class="w row" id="vw"><button data-v="all" aria-pressed="true">全体</button><button data-v="left">左手のキィ</button><button data-v="right">右手のキィ</button><button data-v="side">トリルキィ</button><button data-v="back">裏側</button><button data-v="cut">断面図</button><button id="wv" aria-pressed="true">圧力波</button><button data-z="1.35" aria-label="拡大">＋</button><button data-z=".74" aria-label="縮小">−</button><button data-z="0">向きを戻す</button><button id="lookon">鑑賞モード</button></div>
+<div id="look" role="region" aria-label="鑑賞モード"><div id="lkh"><div><h2>見せる部品</h2><button id="lkx">閉じる</button></div><div class="q"><button data-a="1">すべて表示</button><button data-a="0">すべて隠す</button><button data-a="fit">画面に合わせる</button></div><div class="q"><button id="tint" aria-pressed="false">ばねに色を付ける</button></div></div><div id="lkl"></div></div></div>
+<div class="w" id="body">
+<div><h2>口とまわりの筋肉</h2><canvas id="emb" role="img" aria-label="口の断面と口まわりの筋肉の働き"></canvas></div>
+<div><h2>リードの先端<output id="gapv"></output></h2><canvas id="mpc" role="img" aria-label="マウスピース先端とリードの断面"></canvas></div>
+<div id="airb"><h2>息の圧力<output id="pv"></output></h2><canvas id="air" role="img" aria-label="息の圧力の動き。鳴り始める圧力とリードが閉じる圧力の目安つき"></canvas>
+<div class="ga"><span>息の量</span><i><b id="g-fl"></b></i><output id="t-fl"></output></div><div class="ga"><span>噛む強さ</span><i><b id="g-F"></b></i><output id="t-F"></output></div><div class="ga"><span>口の中</span><i><b id="g-o" class="pt"></b></i><output id="t-o"></output></div></div>
+<p id="emt"></p></div>
+<div class="keys"><div class="w scroll" id="kbs"><div id="kb"></div></div><div class="w row" id="mv"><button data-d="-1">← 低い音へ</button><button data-d="1">高い音へ →</button></div></div>
+<div class="w now"><div id="fing"></div>
+<figure><svg id="staff" viewBox="0 0 170 140" role="img" aria-label="B♭管の記譜"></svg><figcaption>五線譜は B♭ 管の記譜</figcaption></figure>
+<canvas id="spec" role="img" aria-label="音の周波数成分"></canvas></div>
+<div class="w" id="hint">クラリネットの絵は、キィの上でマウスのボタンを押すと、離すまでそのキィを押さえた動きをします（音は出ません）。ドラッグで回転、ホイールかピンチで拡大・縮小、右ドラッグか 2 本指で移動できます。「鑑賞モード」では、画面いっぱいに広げて、部品を 1 つずつ隠したり出したりできます。口の断面は計算の値、右の顔の筋肉は、力が入ると縮んで太く明るく、緩むと広がって薄くなります。断面図の白い部分は下顎の骨、小さい矢印は顎の肉を下へ張る向きです。％ は唇の力、音の高さ、息の圧力などから決めた目安（推定）で、測った値ではありません。リードの図は縦を大きく拡大し、点線がマウスピースの縁（フェイシング）、黄色がリードです。息の圧力の図の ▲ は舌をついた所です。</div>
+<section class="w"><h2>奏者とリード</h2><div class="row" id="pre"></div><div class="ctl" id="ctl"></div>
+<div class="ctl">
+<div><label>息を動かす MIDI の CC<select id="o-cc"></select></label><button id="learn" style="margin-top:8px">CC を動かして選ぶ</button><small id="ccs" role="status" style="display:block;color:var(--soft);font-size:13px;line-height:1.4"></small></div>
+<label>ピッチベンド<select id="o-bendBy"><option value="mouth">口の中の形（U から O へ）</option><option value="bite">噛む強さ</option></select><small>PC では、音を出している間に、マウスのホイールを手前へ回すか ↓ キーを押し続けると下がる。逆向きで戻り、少し上がる</small></label>
+<label>モジュレーションホイール (CC1)<select id="o-modBy"><option value="bite">噛む強さ</option><option value="vib">ビブラートの深さ</option></select><small>噛むと音程が少し上がり、ゆるめると少し下がる</small></label>
+<label>音のつなぎ方<select id="o-glis"><option value="0">ふつうのスラー</option><option value="1">指を滑らせるグリッサンド</option></select><small>Shift を押しながら次の音を弾いたときと、MIDI の CC65 がオンのときも滑る</small></label>
+<label>マウスピース<select id="o-mp"></select><small>開きと長さをまとめて選ぶ</small></label>
+<label>リガチャー<select id="o-lig"><option value="metal">金属（固く留まる）</option><option value="leather">革・布（柔らかく留まる）</option></select><small>違いはわずか（減衰の値は推定）</small></label>
+<label>マイクの位置<select id="o-mic"><option value="key">キィ側の正面</option><option value="bell">ベルの正面</option><option value="ear">吹いている本人の耳</option></select><small>孔ごとの音の届き方から計算</small></label>
+<label>管の内径<select id="o-bore"><option value="rcp">RC Prestige（現物の実測と推定）</option><option value="y250">YCL-250 実測</option><option value="poly">段付きボア（上位機種に多い形）</option></select></label>
+<label>基準ピッチ<select id="o-a4"><option>440</option><option>441</option><option selected>442</option><option>443</option></select></label>
+<label>F♯/C♯ の小指<select id="o-lever"><option value="L">左手レバー</option><option value="R">右手キィ</option></select><small>同じ音孔が開くので音は変わりません</small></label>
+<label>E♭/B♭ の小指<select id="o-eb"><option value="R">右手キィ</option><option value="L">左手レバー</option></select><small>左手レバーを押すと、右手のキィも一緒に動きます</small></label>
+<label>スラーのつなぎ方<select id="o-help"><option value="1">口と息の調整で滑らかにつなぐ</option><option value="0">指だけでつなぐ（跳躍で裏返ることがある）</option></select></label>
+</div>
+<h2 style="margin-top:28px">マウスピースとマイク</h2><div class="ctl" id="ctl2"></div>
+<div class="row" id="cp"><button id="copy">今の設定をコピー</button><input id="paste" type="text" autocomplete="off" spellcheck="false" aria-label="コピーした設定の貼り付け欄" placeholder="コピーした設定をここに貼り付け"><button id="apply">貼り付けた設定にする</button><span id="cps" role="status"></span></div></section>
+<section class="src"><div class="w"><h2>どこまで実物の寸法か</h2><div class="two">
+<div><h3>実測値</h3><ul><li>RC Prestige の現物をノギスで測った内径: マウスピース（5RV Lyre）の出口 14.80 mm、上管の入口 14.65 mm と出口 14.40 mm、下管の出口 20.6 mm</li><li>24 個の音孔の位置、半径、深さと、その場所の内径: ヤマハ YCL-250（<a href="https://arxiv.org/abs/1101.4742">Moers &amp; Kergomard の論文</a>、付録 A）</li><li>YCL-250 のベルの広がりの曲線: 同じ論文の定数と、下管端の実測径</li><li>段付きボアの上管: <a href="https://patents.google.com/patent/US4245543A/en">米国特許 4,245,543</a> に従来例として載る寸法。音孔は YCL-250 のまま</li><li>最高音域（実音 F6〜B♭6）の運指: <a href="https://www.wfg.woodwind.org/clarinet/cl_alt_4.html">Woodwind Fingering Guide</a></li></ul></div>
+<div><h3>推定値</h3><ul><li>マウスピース内部とバッフルの形（容積は文献値に合わせた）、フェイシングの長さ（公表値は「中」「長め」などの表記だけ）、リードの厚みと硬さ、リガチャーの減衰</li><li>RC Prestige の内径のうち、バレルの入口、上管と下管の途中、ベルの内側（写真から）、全長 675 mm。音孔は YCL-250 のまま</li><li>YCL-250 のバレル、ベルの先端、全長 664 mm</li><li>パッドの高さの影響、レバーの形（RC Prestige と R13 の<a href="https://commons.wikimedia.org/wiki/File:Clarinet_buffet_crampon_rc_prestige.jpg">写真</a>から読み取り）、リードの共鳴と減衰、口の中の共鳴</li><li>「音程の補正」は、奏者が口で合わせる分をまとめて加える仕組みで、0% にすると管そのものの音程になります</li></ul></div>
+</div></div></section>
+<section class="src"><div class="w"><h2>このページについて</h2><div class="two">
+<div><h3>非公式の作品です</h3><ul><li>個人が作った非公式の作品で、楽器やマウスピースのメーカーとは関係がなく、承認や協賛も受けていません。</li><li>本文に出てくるメーカー名と製品名は、寸法の出どころと形の目安を示すためのもので、各社の商標または登録商標です。</li><li>3D モデルの刻印と銘板は架空の図柄です。実物の楽器には付いていません。</li><li>音は計算で作った近似で、特定の製品の音を再現・保証するものではありません。</li></ul></div>
+<div><h3>出典とライセンス</h3><ul><li>レバーの形の参考にした写真: <a href="https://commons.wikimedia.org/wiki/File:Clarinet_buffet_crampon_rc_prestige.jpg">Clarinet buffet crampon rc prestige</a>（DrKssn、<a href="https://creativecommons.org/licenses/by-sa/3.0/deed.ja">CC BY-SA 3.0</a>）。写真そのものは載せていません</li><li>カヴァッリーニとモーツァルトの楽譜データ: <a href="https://www.mutopiaproject.org/">Mutopia Project</a>（パブリックドメイン）</li><li>「熊蜂の飛行」: 原曲はリムスキー＝コルサコフ（1908 年没）。強弱、息つぎ、舌の使い方はこのページで付けたもの</li><li>3D の表示: <a href="https://github.com/mrdoob/three.js/blob/r158/LICENSE">three.js</a>（MIT License、© 2010-2023 three.js authors）</li><li>書体: <a href="https://github.com/googlefonts/zen-kakugothic">Zen Kaku Gothic New</a>、<a href="https://github.com/notofonts/music">Noto Music</a>（SIL Open Font License 1.1）</li></ul></div>
+</div></div></section>
+<script src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js"></script>
+<script id="engine">
+/*ENGINE*/
+const CAL = /*CAL*/;
+</script>
+<script>
+/*VIEW3D*/
+</script>
+<script>
+{
+const $ = i => document.getElementById(i), NN = ['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'], nm = m => NN[m % 12] + (Math.floor(m / 12) - 1);
+const TR = 2; // 実音 + 2 = 記譜。内部の運指番号だけ記譜で持ち、画面・鍵盤・MIDI の音名はすべて実音
+const SL = [
+ ['breath','息の圧力',1.5,6,.05,3.8,v=>v.toFixed(2)+' kPa','弱すぎると鳴らず、強いほど明るい'],
+ ['stiff','リードの硬さ',0,1,.01,.5,v=>(2+v*2.5).toFixed(1)+' 番相当','硬いほど強い息が必要（番手は目安）'],
+ ['lip','噛む強さ',0,1,.01,.5,v=>Math.round(v*100)+'%','リードの開きと共鳴が変わる'],
+ ['noise','息の雑音',0,1,.01,.25,v=>Math.round(v*100)+'%',''],
+ ['vibDepth','ビブラートの深さ',0,1,.01,0,v=>Math.round(v*100)+'%','顎と息を揺らす'],
+ ['vibRate','ビブラートの速さ',3,8,.1,5,v=>v.toFixed(1)+' Hz',''],
+ ['attack','息の立ち上がり',.005,.15,.001,.018,v=>Math.round(v*1000)+' ms','舌でためなかった分の息が強まるまで'],
+ ['tong','舌でためる息',0,1,.01,1,v=>Math.round(v*100)+'%','舌先でリードを止め、息をためてから離す。0% は舌を使わず息だけで始める'],
+ ['scoop','しゃくりあげ',0,300,5,0,v=>v?(v/100).toFixed(1)+' 半音下から':'なし','舌で始める音を、口の中の形で下からすくい上げる。Shift を押しながら弾いた音だけにもできる'],
+ ['scoopT','しゃくりあげの長さ',.05,.5,.01,.14,v=>Math.round(v*1000)+' ms',''],
+ ['bendD','ベンドで下がる幅',50,300,10,200,v=>(v/100).toFixed(1)+' 半音','喉の奥と唇を「フオア」と開く。高い音ほどよく効き、のどの音は半音弱、それより低い音と小指のキィを使う音はほとんど下がらない'],
+ ['bendT','矢印キーのベンドの速さ',.2,3,.1,1.2,v=>v.toFixed(1)+' 秒で下がりきる','離すと 0.4 秒かけて戻る'],
+ ['glT','グリッサンドの長さ',.1,4,.05,.8,v=>v.toFixed(2)+' 秒','MIDI の CC5 でも動く'],
+ ['release','音の終わり',.02,.3,.005,.05,v=>Math.round(v*1000)+' ms',''],
+ ['finger','指の速さ',.002,.04,.001,.006,v=>Math.round(v*1000)+' ms','速くそろえるほど、スラーが切れずにつながる'],
+ ['ccMax','CC 最大のときの息',3,6,.05,5.5,v=>v.toFixed(2)+' kPa','CC が 127 のときの圧力。0 なら無音'],
+ ['vel','鍵盤の強弱の効き',0,1,.01,.5,v=>Math.round(v*100)+'%',''],
+ ['corr','音程の補正',0,1,.01,1,v=>Math.round(v*100)+'%','音ごとの狂いを直す、決まった量の調整。0% は計算した管そのものの音程。ベンドには使っていない'],
+ ['tone','音の明るさ',1200,9000,100,3000,v=>(v/1000).toFixed(1)+' kHz','聴く側の高域の通り具合'],
+ ['tip','先端の開き',1,1.4,.005,1.09,v=>v.toFixed(3)+' mm','広いほど強い息を受けとめ、音量の幅が出る',2],
+ ['len','フェイシングの長さ',16,21,.1,17.5,v=>v.toFixed(1)+' mm','リードがカーブに巻き付く長さ',2],
+ ['baffle','バッフル',-1,1,.05,0,v=>v<-.3?'くぼみ '+Math.round(-v*100)+'%':v>.3?'高め '+Math.round(v*100)+'%':'標準','先端のすぐ奥の天井。高いほど狭い',2],
+ ['tight','リガチャーの締め',0,1,.01,.6,v=>Math.round(v*100)+'%','',2],
+ ['dist','マイクの距離',.05,5,.05,1,v=>v<1?Math.round(v*100)+' cm':v.toFixed(1)+' m','近いと特定の孔の音が目立ち、遠いと部屋の響きが増える',2],
+ ['room','部屋の響き',0,1,.01,.3,v=>Math.round(v*100)+'%',''],
+ ['vol','音量',0,1,.01,.7,v=>Math.round(v*100)+'%','']];
+const PRE = { '標準': {breath:3.8,stiff:.5,lip:.5,noise:.25,vibDepth:0,attack:.018,tong:1}, '弱く柔らかく': {breath:3,stiff:.4,lip:.5,noise:.35,vibDepth:0,attack:.04,tong:.8}, '強く明るく': {breath:5,stiff:.6,lip:.5,noise:.2,vibDepth:0,attack:.01,tong:1}, 'ジャズ風': {breath:3.6,stiff:.35,lip:.4,noise:.7,vibDepth:.55,vibRate:5.2,attack:.02,tong:1} };
+// 先端の開きは各社の公表値。長さは「中」「長め」などの表記しかなく、mm は推定
+const MP = { 'B45 に近い形': [1.195,18.5], '5RV に近い形': [1.065,16.5], '5RV ライヤーに近い形': [1.09,17.5], 'M30 に近い形': [1.15,20.5] };
+const OPT = ['bendBy','modBy','glis','cc','bore','a4','lever','eb','help','lig','mic'];
+const st = { bendBy:'mouth', modBy:'bite', glis:'0', cc:'auto', lig:'metal', mic:'key', bore:'rcp', a4:'442', lever:'L', eb:'R', help:'1' }; for (const s of SL) st[s[0]] = s[5];
+// 前の版で保存された設定は、管の内径と、B45 のままだったマウスピースだけ、新しい最初の設定へ 1 回だけ移す
+try { const o = JSON.parse(localStorage.getItem('vclarinet') || '{}'); if (!localStorage.getItem('vclarinet-v')) { if (o.bore === 'y250') delete o.bore; if (+o.tip === 1.195 && +o.len === 18.5) { delete o.tip; delete o.len; } localStorage.setItem('vclarinet-v', '2'); } Object.assign(st, o); } catch (e) {}
+const slid = q => SL.filter(s => (s[8] || 1) === q).map(([k,n,a,b,s,,,h]) => `<label for="s-${k}"><span>${n}<output id="v-${k}"></output></span><input type="range" id="s-${k}" min="${a}" max="${b}" step="${s}">${h ? `<small>${h}</small>` : ''}</label>`).join(''); $('ctl').innerHTML = slid(1); $('ctl2').innerHTML = slid(2);
+{ const nmd = { 1:'モジュレーション', 2:'ブレス', 4:'フット', 7:'ボリューム', 11:'エクスプレッション', 74:'明るさ' }, op = n => `<option value="${n}">CC${n}${nmd[n] ? ' ' + nmd[n] : ''}</option>`;
+  $('o-cc').innerHTML = '<option value="auto">CC2 と CC11</option>' + Object.keys(nmd).map(op).join('') + '<option value="off">使わない</option><optgroup label="そのほか">' + [...Array(120).keys()].filter(n => !(n in nmd)).map(op).join('') + '</optgroup>'; }
+$('o-mp').innerHTML = Object.keys(MP).map(k => `<option>${k}</option>`).join('') + '<option value="">自分で決める</option>';
+$('pre').innerHTML = Object.keys(PRE).map(k => `<button data-p="${k}">${k}</button>`).join('');
+
+let ctx, node, send = () => {}, wet, vol, ana, live = null, local = null, booting = null;
+async function boot() {
+  ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' }); ctx.resume();
+  vol = ctx.createGain(); ana = ctx.createAnalyser(); ana.fftSize = 8192; ana.smoothingTimeConstant = .6; wet = ctx.createGain();
+  const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -6; lim.ratio.value = 12; lim.attack.value = .002;
+  const cv = ctx.createConvolver(), n = ctx.sampleRate * 1.6 | 0, ir = ctx.createBuffer(2, n, ctx.sampleRate);
+  for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let l = 0; for (let i = 0; i < n; i++) { const t = i / ctx.sampleRate; l += (.5 - .3 * t) * ((Math.random() * 2 - 1) - l); d[i] = t < .012 ? 0 : l * Math.exp(-t * 4.6); } }
+  cv.buffer = ir; vol.connect(ana); vol.connect(lim); vol.connect(cv); cv.connect(wet); wet.connect(lim); lim.connect(ctx.destination);
+  const src = $('engine').textContent + `
+class P extends AudioWorkletProcessor { constructor() { super(); this.c = new Clarinet(sampleRate, CAL); this.k = 0; this.port.onmessage = e => handle(this.c, e.data); }
+ process(i, o) { const a = o[0][0]; this.c.process(a, a.length); if (++this.k % 12 === 0) this.port.postMessage(snap(this.c)); return true; } }
+registerProcessor('clarinet', P);` + handle + snap;
+  try {
+    const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' })); await ctx.audioWorklet.addModule(url);
+    node = new AudioWorkletNode(ctx, 'clarinet', { numberOfInputs: 0, outputChannelCount: [1] });
+    node.port.onmessage = e => { live = e.data; }; send = m => node.port.postMessage(m);
+  } catch (e) { // AudioWorklet が使えない環境
+    local = new Clarinet(ctx.sampleRate, CAL); node = ctx.createScriptProcessor(1024, 0, 1); let k = 0;
+    node.onaudioprocess = e => { const a = e.outputBuffer.getChannelData(0); local.process(a, a.length); if (++k % 2 === 0) live = snap(local); }; send = m => handle(local, m);
+  }
+  node.connect(vol); push();
+}
+function handle(c, d) { if (d.p) { c.set(d.p); } if (d.on || d.off || d.reset) { c.free(); if (!d.off) c.ex = 1; } if ('cc' in d) c.cc = d.cc; if (d.seq) c.play(d.seq); if (d.on) c.noteOn(d.on, d.v, d.legato, d.slide); if (d.off) c.noteOff(); if ('bend' in d) c.bend = d.bend; if ('vo' in d) { c.voT = d.vo; c.vr = d.vr || 1e9; } if ('bite' in d) c.biteT = d.bite; if (d.reset) { c.noteOff(); c.reset(); } }
+function snap(c) { return { w: Array.from(c.profile(new Float32Array(160))), g: c.H.map(h => h.m < 1 ? h.g * Math.cbrt(h.m) : h.g), m: c.mouth(), P: c.P, dp: c.P - c.pr, h: c.h * (1 - c.tongue) }; }
+const ready = () => { if (ctx && ctx.state !== 'running') ctx.resume(); return booting ||= boot(); };
+function push() {
+  try { localStorage.setItem('vclarinet', JSON.stringify(st)); } catch (e) {}
+  if (!vol) return; const p = {}; for (const s of SL) if (!['room'].includes(s[0]) && s[0] !== 'vol') p[s[0]] = +st[s[0]];
+  p.bore = st.bore; p.a4 = +st.a4; p.help = st.help === '1'; p.lig = st.lig; p.mic = st.mic; send({ p });
+  vol.gain.setTargetAtTime(1.6 * st.vol ** 2, ctx.currentTime, .02); const far = st.mic === 'ear' ? .5 : Math.min(2.6, Math.sqrt(st.dist)); wet.gain.setTargetAtTime(.5 * st.room ** 2 * far, ctx.currentTime, .02);
+}
+function show() { for (const s of SL) { $('s-' + s[0]).value = st[s[0]]; $('v-' + s[0]).textContent = s[6](+st[s[0]]); } for (const k of OPT) $('o-' + k).value = st[k]; $('o-mp').value = Object.keys(MP).find(k => MP[k][0] === st.tip && MP[k][1] === st.len) || ''; $('s-dist').disabled = st.mic === 'ear'; showCC(); touch = true; }
+// CC の息。値を受け取っている間は、設定の「息の圧力」と鍵盤の強さの代わりに使う。0 = 無音、1〜127 = 鳴り始める手前から最大まで
+let ccV = null, learning = false; const ccB = () => ccV === null ? null : ccV ? 1.5 + (st.ccMax - 1.5) * (ccV - 1) / 126 : 0;
+function showCC() { const b = ccB(); $('v-breath').textContent = b === null ? SL[0][6](+st.breath) : `CC ${b.toFixed(2)} kPa`; $('s-breath').value = b === null ? st.breath : b;
+  $('ccs').textContent = learning ? '使いたいつまみやブレスを動かしてください。' : b === null ? 'まだ CC は届いていません。届くまでは「息の圧力」の値で鳴ります。' : `受信中: ${ccV} / 127。「息の圧力」のつまみを動かすと手動に戻ります。`; $('learn').textContent = learning ? '選ぶのをやめる' : 'CC を動かして選ぶ'; }
+const midiHeld = () => !held.length || String(held.at(-1).key).startsWith('midi');
+function setCC(v) { ccV = v; showCC(); if (!tuneOn && midiHeld()) send({ cc: ccB() }); }
+$('learn').onclick = () => { learning = !learning; showCC(); if (learning) $('midi').click(); };
+for (const s of SL) $('s-' + s[0]).addEventListener('input', e => { st[s[0]] = +e.target.value; if (s[0] === 'breath') setCC(null); show(); push(); });
+$('o-mp').onchange = e => { const q = MP[e.target.value]; if (q) { [st.tip, st.len] = q; show(); push(); } };
+$('copy').onclick = async () => { const t = JSON.stringify(st); try { await navigator.clipboard.writeText(t); $('cps').textContent = 'コピーしました。別のブラウザの貼り付け欄かチャットに貼り付けてください。'; } catch (e) { $('cps').textContent = t; } };
+// 貼り付けた設定を読む。知らない名前や、範囲の外・選べない値は使わない
+const take = t => { let d; try { d = JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1)); } catch (e) {} const q = {};
+  if (d && typeof d === 'object') { for (const s of SL) if (typeof d[s[0]] === 'number' && isFinite(d[s[0]])) q[s[0]] = Math.min(s[3], Math.max(s[2], d[s[0]])); for (const k of OPT) if ([...$('o-' + k).options].some(o => o.value === String(d[k]))) q[k] = String(d[k]); }
+  const n = Object.keys(q).length; if (!n) { $('cps').textContent = '設定を読み取れませんでした。「今の設定をコピー」で写した文字を、そのまま全部貼り付けてください。'; return; }
+  allOff(); Object.assign(st, q); show(); push(); keyboard(); label(); $('paste').value = ''; $('cps').textContent = n === SL.length + OPT.length ? '貼り付けた設定に変えました。' : `貼り付けた文字にあった ${n} 項目だけを変えました。`; };
+$('apply').onclick = () => take($('paste').value); $('paste').onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') take(e.target.value); };
+for (const k of OPT) $('o-' + k).addEventListener('change', e => { allOff(); st[k] = e.target.value; if (k === 'cc') setCC(null); if (k === 'bendBy' || k === 'modBy') send({ vo: 0, bite: 0 }); show(); push(); keyboard(); label(); });
+$('pre').addEventListener('click', e => { const k = e.target.dataset.p; if (k) { setCC(null); Object.assign(st, PRE[k]); show(); push(); } });
+
+// 単音楽器なので後着優先。押したままの音があれば戻る
+let held = [], cur = 55, touch = true, shift = false, port = false; const glisOn = () => shift || port || st.glis === '1' ? 1 : 0;
+async function on(key, m, v = .7) { // m: 記譜音
+  if (!(m in FING)) { say(`${nm(m - TR)} はこの楽器の音域（実音 D3〜B♭6）の外です`); return; }
+  if (tuneOn) stopTune(); const legato = held.length > 0; held = held.filter(h => h.key !== key); held.push({ key, m, v }); await ready();
+  if (!held.some(h => h.key === key)) return; cur = m; send({ on: m, v, legato, slide: legato ? glisOn() : shift && !String(key).startsWith('midi') ? 2 : 0, cc: String(key).startsWith('midi') ? ccB() : null }); label(); mark();
+}
+function off(key) {
+  const top = held.at(-1); held = held.filter(h => h.key !== key); if (!top || top.key !== key) { mark(); return; }
+  const n = held.at(-1); if (n) { cur = n.m; send({ on: n.m, v: n.v, legato: true, slide: glisOn(), cc: String(n.key).startsWith('midi') ? ccB() : null }); label(); } else send({ off: 1 }); mark();
+}
+function allOff() { held = []; send({ off: 1 }); mark(); }
+const say = t => { $('msg').textContent = t; };
+const KEYN = { E:'D/A キィ', F:'E♭/B♭ キィ', Fs:'E/B キィ', Cs:'B/F♯ キィ', Eb:'D♭/A♭ サイドキィ', Gs:'F♯ キィ', A:'G キィ' };
+function label() { touch = true;
+  $('name').textContent = nm(cur - TR); staff();
+  const [f, ...k] = FING[cur].split(' '), L = [], R = [];
+  if (f.includes('T')) L.push('親指'); if (f.includes('R')) L.push('レジスターキー');
+  const a = '123'.split('').filter(c => f.includes(c)).map(c => ['人差し指','中指','薬指'][c - 1]), b = '456'.split('').filter(c => f.includes(c)).map(c => ['人差し指','中指','薬指'][c - 4]);
+  L.push(...a); R.push(...b);
+  for (const q of k) if (q) { if (q === 'Ab') (st.lever === 'L' ? L : R).push(st.lever === 'L' ? '小指 F♯/C♯ レバー' : '小指 F♯/C♯ キィ'); else if (q === 'Eb') R.push(KEYN.Eb); else if (q === 'E' || q === 'F' || q === 'Fs') (q === 'F' && st.eb === 'R' ? R : L).push('小指 ' + (q === 'F' && st.eb === 'L' ? 'E♭/B♭ レバー' : KEYN[q])); else L.push(KEYN[q]); }
+  $('fing').innerHTML = `左手: ${L.join('、') || '開放'}<br>右手: ${R.join('、') || '開放'}`;
+}
+// 五線譜 (B♭管の記譜 = 実音の長 2 度上)
+function staff() {
+  const real = cur - TR, L = [0,0,1,2,2,3,3,4,5,5,6,6][real % 12], step = (Math.floor(real / 12) - 1) * 7 + L + 1; // 音名の段を 1 つ上げる
+  const nat = (Math.floor(step / 7) + 1) * 12 + [0,2,4,5,7,9,11][step % 7], acc = { '-1': '♭', 0: '', 1: '♯' }[cur - nat], y = s => 104 - (s - 30) * 4; // 30 = E4 = 第 1 線
+  let h = '';
+  for (let s = 30; s <= 38; s += 2) h += `<path d="M6 ${y(s)}H164"/>`;
+  for (let s = 28; s >= step; s -= 2) h += `<path d="M97 ${y(s)}h28"/>`; for (let s = 40; s <= step; s += 2) h += `<path d="M97 ${y(s)}h28"/>`;
+  const up = step < 34, ny = y(step), x = up ? 117.5 : 104.5, yy = up ? Math.min(ny - 28, 88) : Math.max(ny + 28, 88);
+  $('staff').innerHTML = `<g stroke="#f0c4c0" stroke-width="1.2">${h}</g><text x="10" y="${y(32)}" font-family="'Noto Music','Segoe UI Symbol','Apple Symbols',serif" font-size="32" fill="#fff3ee">𝄞</text><text x="90" y="${ny + 6}" text-anchor="end" font-size="19" fill="#8ff0df">${acc}</text><ellipse cx="111" cy="${ny}" rx="7" ry="4.6" transform="rotate(-18 111 ${ny})" fill="#8ff0df"/><path d="M${x} ${ny}V${yy}" stroke="#8ff0df" stroke-width="1.8"/>`;
+}
+// 鍵盤
+let oct = 60; const PC = 'KeyZ KeyS KeyX KeyD KeyC KeyV KeyG KeyB KeyH KeyN KeyJ KeyM'.split(' '), PC2 = 'KeyQ Digit2 KeyW Digit3 KeyE KeyR Digit5 KeyT Digit6 KeyY Digit7 KeyU KeyI Digit9 KeyO Digit0 KeyP'.split(' ');
+const codeOf = {}; 
+function keyboard() {
+  const t = TR, lo = 52 - t, hi = 96 - t, W = []; for (let m = lo; m <= hi; m++) if (![1,3,6,8,10].includes(m % 12)) W.push(m);
+  if ([1,3,6,8,10].includes(lo % 12)) W.unshift(lo - 1); if ([1,3,6,8,10].includes(hi % 12)) W.push(hi + 1); const w = 100 / W.length;
+  for (const k in codeOf) delete codeOf[k]; PC.forEach((c, i) => codeOf[oct - 12 + i] = c); PC2.forEach((c, i) => codeOf[oct + i] = c);
+  const cap = k => codeOf[k] ? `<small>${codeOf[k].replace(/Key|Digit/, '')}</small>` : '';
+  let h = ''; W.forEach((k, i) => { h += `<div class="wk${k < lo || k > hi ? ' no' : ''}" data-m="${k + t}" style="left:${i * w}%;width:${w}%">${cap(k)}${k % 12 === 0 ? nm(k) : ''}</div>`; if (W.includes(k + 2) && k + 1 >= lo && k + 1 <= hi) h += `<div class="bk" data-m="${k + 1 + t}" style="left:${(i + 1) * w - w * .31}%;width:${w * .62}%">${cap(k + 1)}</div>`; });
+  $('kb').innerHTML = h; mark();
+}
+function mark() { const m = held.at(-1)?.m; for (const d of $('kb').children) d.classList.toggle('on', +d.dataset.m === m); }
+const at = e => { const d = document.elementFromPoint(e.clientX, e.clientY)?.closest('#kb div'); return d ? +d.dataset.m : null; };
+const ptr = new Map(), vy = e => { const r = $('kb').getBoundingClientRect(); return Math.min(1, .45 + .55 * (e.clientY - r.top) / r.height); };
+$('kb').addEventListener('pointerdown', e => { const m = at(e); if (m === null) return; e.preventDefault(); $('kb').setPointerCapture(e.pointerId); ptr.set(e.pointerId, m); on('p' + e.pointerId, m, vy(e)); });
+$('kb').addEventListener('pointermove', e => { if (!ptr.has(e.pointerId)) return; const m = at(e); if (m !== null && m !== ptr.get(e.pointerId)) { ptr.set(e.pointerId, m); on('p' + e.pointerId, m, vy(e)); } });
+for (const t of ['pointerup','pointercancel']) $('kb').addEventListener(t, e => { ptr.delete(e.pointerId); off('p' + e.pointerId); });
+addEventListener('keydown', e => { if (e.key === 'Shift') shift = true;
+  if (e.ctrlKey || e.metaKey || e.altKey || e.target.tagName === 'SELECT') return;
+  if ((e.code === 'ArrowLeft' || e.code === 'ArrowRight') && e.target.type !== 'range') { oct = Math.max(60, Math.min(84, oct + (e.code === 'ArrowRight' ? 12 : -12))); keyboard(); e.preventDefault(); return; }
+  if ((e.code === 'ArrowUp' || e.code === 'ArrowDown') && held.length && e.target.type !== 'range') { e.preventDefault(); if (!e.repeat) slideTo(e.code === 'ArrowUp' ? 1 : -1, st.bendT); return; }
+  let i = PC2.indexOf(e.code), m = i >= 0 ? oct + i : (i = PC.indexOf(e.code)) >= 0 ? oct - 12 + i : null;
+  if (m === null || e.repeat) return; e.preventDefault(); on(e.code, m + TR, .75);
+});
+addEventListener('keyup', e => { if (e.key === 'Shift') shift = false; if (e.code === 'ArrowUp' || e.code === 'ArrowDown') slideTo(0, .4); off(e.code); }); addEventListener('blur', () => { shift = false; slideTo(0, .4); if (held.some(h => !/^(midi|tune)/.test(h.key))) allOff(); });
+$('mv').onclick = e => { const d = e.target.dataset.d; if (d) $('kbs').scrollBy({ left: d * $('kbs').clientWidth * .7, behavior: 'smooth' }); };
+$('stop').onclick = () => { stopTune(); demoId++; allOff(); send({ reset: 1 }); };
+// MIDI: ノート、選んだ CC (最初は CC2 と CC11) = 息、CC1 = ビブラート、ピッチベンド = 口の中の形
+$('midi').onclick = async () => {
+  await ready(); if (!navigator.requestMIDIAccess) return say('このブラウザは MIDI に対応していません。Chrome か Edge で開いてください。');
+  try {
+    const a = await navigator.requestMIDIAccess(), hook = () => { const n = []; a.inputs.forEach(i => { n.push(i.name); i.onmidimessage = midi; }); say(n.length ? `MIDI 接続中: ${n.join('、')}` : 'MIDI は使えます。機器をつなぐと自動で認識します。'); };
+    a.onstatechange = hook; hook();
+  } catch (e) { say('MIDI の使用が許可されませんでした。claude.ai 上のページでは使えないことがあるので、index.html を Chrome か Edge で直接開いてください。'); }
+};
+// 口の動き。v = -1..1
+// PC での動き: mt まで、端から端まで sec 秒の速さで動かす (少しずつ動かすのは音の側)
+let mt = 0; function slideTo(v, sec) { mt = v; send({ vo: v, vr: 1 / sec }); }
+// マウスのホイール。自分で音を出している間だけ画面を送らずにベンドする。1 目盛りで 10%。音をやめると戻る
+const mine = () => held.some(h => !/^tune/.test(h.key)); let wend = 0;
+addEventListener('wheel', e => { const now = performance.now(); if (e.ctrlKey || !mine() && now > wend) return; e.preventDefault(); e.stopPropagation(); if (!mine()) return; wend = now + 400; const d = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1); slideTo(Math.max(-1, Math.min(1, mt - Math.max(-150, Math.min(150, d)) / 1000)), .35); }, { passive: false, capture: true });
+setInterval(() => { if (mt && !held.length) slideTo(0, .1); }, 100);
+function wheel(v, by) { send(by === 'mouth' ? { vo: v } : { bite: v }); }
+function midi({ data: [s, a, b] }) {
+  const t = s & 240; if (t === 144 && b) on('midi' + a, a + TR, b / 127); else if (t === 128 || t === 144) off('midi' + a);
+  else if (t === 224) wheel(Math.max(-1, Math.min(1, ((b << 7 | a) - 8192) / 8191)), st.bendBy);
+  else if (t === 176 && learning && a < 120) { learning = false; st.cc = String(a); show(); push(); setCC(b); say(`CC${a} で息の圧力を動かします。`); }
+  else if (t === 176 && a < 120 && (st.cc === 'auto' ? a === 2 || a === 11 : +st.cc === a)) setCC(b);
+  else if (t === 176 && a === 121) { setCC(null); port = false; send({ vo: 0, bite: 0 }); } else if (t === 176 && a === 65) port = b >= 64; else if (t === 176 && a === 5) { st.glT = Math.round(20 * .1 * 40 ** (b / 127)) / 20; show(); push(); }
+  else if (t === 176 && a === 1 && st.modBy === 'bite') wheel(Math.max(-1, Math.min(1, (b / 127 - st.lip) * 2)), 'bite'); else if (t === 176 && a === 1) { st.vibDepth = b / 127; show(); push(); } else if (t === 176 && (a === 123 || a === 120)) allOff();
+}
+let demoId = 0;
+// 曲: モーツァルト クラリネット五重奏曲 K.581 第 2 楽章 1〜20 小節。[開始拍, 長さ, 記譜音, スラー]。速さと強弱はこちらで付けたもの
+const TUNE = /*TUNE*/;
+const lerp = (t, x) => { for (let i = 1; i < t.length; i++) if (x <= t[i][0]) { const [a, p] = t[i - 1], [b, q] = t[i]; return p + (q - p) * (x - a) / (b - a); } return t.at(-1)[1]; };
+const DYN = [[0,.78],[2.5,1],[6,.8],[8.5,1],[11,.76],[12,.94],[14,.98],[18,.88],[21,1.04],[23,1.1],[24,.96],[26,.74],[27,.9],[32,1.04],[33.5,1.1],[36,.9],[38,.74],[39,.9],[42.5,1.08],[45,1],[47.5,.86],[50,.8],[51,.82],[52,1.1],[54,1.14],[55.5,1.02],[57,.84],[58,.72]];
+const TMP = [[0,46],[2,48],[10,47],[11,42],[12,47],[22,49],[24,44],[26,42],[27,48],[36,46],[38,42],[39,49],[48,47],[51,45],[52,48],[55,44],[56,38],[57,34],[58.5,32]]; // 拍ごとの速さ (4 分音符 / 分)
+let tuneOn = false, tuneT = [];
+function stopTune() { if (!tuneOn) return; tuneOn = false; tuneT.forEach(clearTimeout); tuneT = []; $('tune').textContent = '曲を聴く'; $('rhap').textContent = 'グリッサンドの見本'; allOff(); say(''); }
+// 音符の並びに、演奏者の息と口の動きを付ける。q: [秒, 記譜音 (0 = 切る), スラー], lv(秒): 強弱の設計, o: { tk: 舌の硬さ, acc: 強調する音の番号, buzz(秒): 口の形 }
+// ・高い音へ上がる前に、少し早く息を支えて唇を締める。下がるときは緩める  ・大きい所は唇を締め、小さい所は緩める  ・切れ目の前で息を収め、口を開けて吸い、吸ったあとは少し豊かに吹く
+function express(q, lv, o = {}) {
+  q = q.filter(x => x[1] >= 0).sort((a, b) => a[0] - b[0]); const H = .02, end = q.at(-1)[0], N = Math.ceil(end / H) + 12, pit = [], out = [], gaps = [], acc = [];
+  for (let i = 0, j = -1, m = q[0][1]; i < N; i++) { while (j + 1 < q.length && q[j + 1][0] <= i * H) { j++; if (q[j][1]) m = q[j][1]; } pit.push(m); }
+  const high = t => { let a = 0; const i = Math.max(2, t / H | 0); for (let k = -2; k < 8; k++) a += pit[Math.min(N - 1, i + k)]; return Math.max(-1, Math.min(1, (a / 10 - 72) / 16)); };
+  q.forEach((x, i) => { const n = q[i + 1]; if (!x[1] && n && n[0] - x[0] > .13) gaps.push([x[0], n[0]]); }); let ni = -1; q.forEach(x => { if (x[1]) { ni++; if (o.acc?.has(ni)) acc.push(x[0]); } });
+  const calc = t => { let e = lv(t) * (1 + .07 * high(t)), inh = 0; for (const [a, b] of gaps) { if (t > a - .16 && t <= a) e *= 1 - .08 * (1 - (a - t) / .16); if (t > a + .02 && t < b - .07) inh = Math.min(1, (b - a) / .3); if (t >= b && t < b + 2.4) e *= 1 + .035 * (1 - (t - b) / 2.4); }
+    for (const a of acc) if (t >= a - .001 && t < a + .3) e *= 1 + .07 * Math.exp(-(t - a) / .09);
+    return [Math.max(.6, Math.min(1.16, e)), inh ? { b: -.8 * inh, o: -.45 * inh } : { b: Math.round(100 * Math.max(-.3, Math.min(.3, .13 * high(t) + .55 * (lv(t) - .95)))) / 100, o: o.buzz ? o.buzz(t) : 0 }]; };
+  for (let t = 0; t < end; t += .04) { const [e, x] = calc(t); out.push([t, -1, 0, e, 0, x]); }
+  ni = -1; for (const [t, m, l, , g] of q) { if (!m) { out.push([t, 0, 0, 0]); continue; } ni++; const [e, x] = calc(t), A = o.acc?.has(ni); if (!l) { x.k = Math.min(1.1, (o.tk || .9) * (.55 + .5 * lv(t)) * (A ? 1.15 : 1)); x.h = A ? 1.5 : lv(t) < .85 ? 1.15 : 1; } out.push([t, m, l, e, g || 0, x]); }
+  return out.sort((a, b) => a[0] - b[0]);
+}
+function tuneSeq() {
+  const at = [0], h = .05; for (let b = 0; b < 60; b += h) at.push(at.at(-1) + h * 60 / lerp(TMP, b)); const sec = b => { const i = Math.min(at.length - 2, b / h | 0); return .15 + at[i] + (at[i + 1] - at[i]) * (b / h - i); };
+  const q = []; TUNE.forEach(([b, d, m, l], i) => { const n = TUNE[i + 1], e = b + d; q.push([sec(b), m, l]); if (!n || n[0] > e + .01) q.push([sec(e) - (n ? .06 : 0), 0, 0]); });
+  const D = DYN.map(([b, v]) => [sec(b), v]); return express(q, t => lerp(D, t), { tk: .8 });
+}
+async function playSeq(id, stop, q, text) {
+  if (tuneOn) return stopTune(); demoId++; allOff(); await ready(); if (tuneOn) return; tuneOn = true; $(id).textContent = stop; send({ seq: q, cc: null, vo: 0, bite: 0 }); say(text);
+  for (const [t, m] of q) if (m >= 0) tuneT.push(setTimeout(() => { if (m) { held = [{ key: 'tune', m, v: .7 }]; cur = m; label(); } else held = []; mark(); }, t * 1000)); tuneT.push(setTimeout(stopTune, q.at(-1)[0] * 1000 + 600));
+}
+// 曲: カヴァッリーニ 30 のカプリス 第 8 番。[記譜音, 長さ(拍), 0 = 舌, 1 = スラー, 2 = 舌で短く]。速さ・強弱・息つぎはこちらで付けたもの
+const CAP = /*CAP*/;
+function capSeq() {
+  const q = [], acc = new Set(), D = [[0, .82]]; let t = .15, b = 0; const N = CAP.reduce((a, n) => a + n[1], 0);
+  CAP.forEach(([m, d, l], i) => { const bar = (b - 1) / 4, inBar = (b - 1) % 4, left = N - b, two = (b - 1) % 8, bpm = b < 1 ? 58 : l !== 2 && two < .4 ? 68 : left < 1.2 ? 56 : left < 2.2 ? 70 : inBar >= 3.6 ? 76 : 81;
+    if (b >= 1 && inBar === 0) { const base = bar >= 24 ? 1.06 : bar >= 14 ? 1 + .012 * (bar - 14) : bar === 7 || bar === 8 ? .84 : .94; D.push([t, base - .04]); if (bar < 24) D.push([t + 1.5, base + .06]); } // 小節ごとに上りで強め、頂点のあと収める
+    if (!l) acc.add(i); const L = d * 60 / bpm * (l === 2 && m >= 88 ? 2.2 : 1); q.push([t, m, l === 1 ? 1 : 0]); if (l === 2) q.push([t + L * .7, 0, 0]); t += L; b += d;
+    const n = CAP[i + 1]; if (!n) q.push([t + .5, 0, 0]); else if ((b - 1) % 8 === 0 && b > 1) { q.push([t - .02, 0, 0]); t += .3; } }); // 2 小節ごとに息つぎ
+  D.push([t + 1, .9]); return express(q, t => lerp(D, t), { tk: 1, acc });
+}
+// 曲: リムスキー=コルサコフ「熊蜂の飛行」の旋律。[記譜音 (0 = 休み)] を十六分音符で並べたもの。舌を入れる所・息つぎ・強弱・速さはこちらで付けたもの
+const BEE = /*BEE*/;
+const BEED = [[0,1.02],[2,.92],[4,.86],[6,.8],[10,.86],[14,.92],[18,.98],[21,1.02],[21.9,.92],[22,.75],[26,.84],[29.9,.96],[30,.78],[34,.92],[37,1.04],[38,.98],[42,.86],[43.9,.8],[44,.74],[48,.8],[50,.92],[52,1.02],[54,1.02],[55,.86],[57,.94],[58,.8],[62,.88],[66,.95],[71,1.02],[73,1.08],[75,1],[77.9,.95],[78,.82],[81.9,1],[82,.86],[85,1.04],[86,1.1],[88,1],[90,.78],[92,.88],[94,1.02],[96,.82],[98,1.1],[101,1.1]]; // [小節, 強さ]
+function beeSeq() {
+  const q = [], acc = new Set(), at = [], T = 60 / 160 / 4, br = new Set([22, 36, 58, 72]), ph = new Set([0, 6, 22, 30, 36, 52, 58, 74, 81, 90, 96]); let t = .15, p = 0, n = 0;
+  BEE.forEach((m, i) => { const bar = i >> 3, k = i % 8, end = BEE.length - i, wide = bar >= 22 && bar < 36 || bar >= 44 && bar < 48; if (!k && br.has(bar)) { q.push([t - .02, 0, 0]); t += .22; p = 0; } if (!k) at[bar] = t;
+    if (!m) { if (p) q.push([t, 0, 0]); } else { const tng = !p || p === m || k === 0 && !(wide && bar % 2) && m < 86; q.push([t, m, tng ? 0 : 1]); if (!k && (ph.has(bar) || bar >= 98)) acc.add(n); n++; }
+    p = m; t += T * (i < 8 ? 1.25 - .03 * i : end < 26 ? 1.1 : !k && ph.has(bar) ? 1.3 : bar >= 81 && bar < 87 || bar >= 96 && bar < 98 ? .96 : 1); }); q.push([t + .12, 0, 0]);
+  const sec = b => at[Math.min(at.length - 1, b | 0)] + (b % 1) * T * 8, D = BEED.map(([b, v]) => [sec(b), v]), a = sec(30), z = sec(36);
+  return express(q, t => lerp(D, t), { tk: .95, acc, buzz: t => t > a && t < z ? Math.round(-14 * Math.sin(Math.PI * ((t - a) / (T * 16) % 1)) ** 2) / 100 : 0 }); // 羽音のうなり: 口の形をわずかに揺らす
+}
+const SONG = { bee: [beeSeq, 'リムスキー＝コルサコフ:「熊蜂の飛行」（旋律だけ、原曲の高さ）'], cap: [capSeq, 'カヴァッリーニ: 30 のカプリス 第 8 番（楽譜データ: Mutopia Project）'], moz: [tuneSeq, 'モーツァルト: クラリネット五重奏曲 K.581 第 2 楽章の冒頭（B♭ 管なので原曲より半音高い。楽譜データ: Mutopia Project）'] };
+$('tune').onclick = () => { const [f, text] = SONG[$('song').value]; playSeq('tune', '曲を止める', f(), text); };
+$('song').onchange = () => stopTune();
+// ガーシュウィン「ラプソディー・イン・ブルー」の出だし風: 低い音のトリル、駆け上がり、指を滑らせて実音 B♭5 まで
+function rhapSeq() {
+  const q = []; let t = .15; for (let i = 0; i < 26; i++) { q.push([t, i % 2 ? 57 : 55, i ? 1 : 0, .8 + .008 * i]); t += i ? .075 : .3; }
+  for (const m of [55, 57, 59, 60, 62, 64, 65, 67, 69, 71, 72, 74]) { q.push([t, m, 1, 0]); t += .085; } t += .12;
+  q.push([t, 84, 1, 1, 2.1]); for (let i = 0; i < 40; i++) q.push([t + i * .055, -1, 0, 1 + .15 * i / 40]); t += 2.1 + 1.5; for (let i = 0; i < 10; i++) q.push([t + i * .05, -1, 0, 1.15 - .04 * i]); q.push([t + .5, 0, 0, 0]); return q.sort((a, b) => a[0] - b[0]);
+}
+$('rhap').onclick = () => playSeq('rhap', '見本を止める', rhapSeq(), '「ラプソディー・イン・ブルー」の出だし風。駆け上がりのあと、実音 C5 から B♭5 まで指を滑らせます。譜面どおりではない、奏法の見本です。');
+$('demo').onclick = async () => {
+  const id = ++demoId; allOff(); await ready(); const seq = [52,55,60,64,67,72,76,79,84,88,91,96,91,88,84,79,76,72,67,64,60,55,52], top = seq.indexOf(96), end = seq.length - 1; let prev = null;
+  for (const [i, m] of seq.entries()) { if (id !== demoId) break; on('d' + i, m, .55 + .4 * Math.sin(Math.PI * i / end)); if (prev !== null) off(prev); prev = 'd' + i; await new Promise(r => setTimeout(r, i === end ? 1100 : i === top ? 900 : 260)); }
+  if (prev) off(prev);
+};
+// 描画
+const sc = $('stage'), sp = $('spec'); let amp = 3, dirty = 0;
+const fit = c => { const d = Math.min(2, devicePixelRatio || 1), w = c.clientWidth, h = c.clientHeight; if (c.width !== Math.round(w * d) || c.height !== Math.round(h * d)) { c.width = Math.round(w * d); c.height = Math.round(h * d); } const g = c.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h); return [g, w, h]; };
+const rest = () => { const o = openHoles(FING[cur]); return HOLES.map(h => o.has(h[0]) ? 1 : 0); };
+function draw() {
+  const [g, W, H] = fit(sc), pad = Math.max(16, (W - 1240) / 2 + 24), k = (W - 2 * pad) / totalOf(st.bore), X = x => pad + x * k, cy = H * .56, q = Math.max(1.5, Math.min(2.4, H / 145)) * Math.max(k, .85);
+  const outer = x => x < 22 ? 3 + x * .22 : x < 75 ? 7.8 + (x - 22) * .115 : x < 125 ? 15.5 : x < 560 ? 13.6 + (x - 125) * .003 : Math.max(16, boreR(x, st.bore) + 3.5);
+  const path = f => { g.beginPath(); for (let x = 0; x <= totalOf(st.bore); x += 4) g.lineTo(X(x), cy - f(x) * q); for (let x = totalOf(st.bore); x >= 0; x -= 4) g.lineTo(X(x), cy + f(x) * q); g.closePath(); };
+  g.save(); g.translate(0, 14); path(outer); g.fillStyle = '#4d0719'; g.fill(); g.restore();
+  const gr = g.createLinearGradient(0, cy - 30 * q, 0, cy + 30 * q); [[0,'#4a3a34'],[.35,'#2b201c'],[.6,'#17110f'],[1,'#0b0807']].forEach(a => gr.addColorStop(...a));
+  path(outer); g.fillStyle = gr; g.fill(); path(x => boreR(x, st.bore, st.baffle) * .92); g.fillStyle = '#5a2530'; g.fill();
+  g.fillStyle = '#e2c68e'; g.beginPath(); g.moveTo(X(1), cy + 4 * q); g.lineTo(X(70), cy + 14 * q); g.lineTo(X(70), cy + 18 * q); g.lineTo(X(1), cy + 5.5 * q); g.fill();
+  const sg = g.createLinearGradient(0, cy - 18 * q, 0, cy + 18 * q); sg.addColorStop(0, '#f6f8fa'); sg.addColorStop(.5, '#a9b0b8'); sg.addColorStop(1, '#6d747c'); g.fillStyle = sg;
+  for (const [x, r] of [[75,16.6],[122,16.6],[126,15.6],[331,15.8],[337,15.8],[560,18],[566,18]]) g.fillRect(X(x) - 1.6, cy - r * q, 3.2 + k * 2, 2 * r * q);
+  { const R = boreR(totalOf(st.bore), st.bore) + 4.4; g.fillRect(X(totalOf(st.bore)) - 3, cy - R * q, 5, 2 * R * q); }
+  const G = live ? live.g : rest(), w = live && live.w;
+  HOLES.forEach(([id, x, b], i) => {
+    const o = G[i], cx = X(x), ring = FINGER_HOLES.includes(id), back = id === 24 || id === 18, y = back ? cy + 13 * q : cy - 13 * q, r = Math.max(2.6, b * q * .8), s = back ? 1 : -1, lift = o * 7 * q * .6;
+    g.fillStyle = o > .5 ? '#8ff0df' : '#0b0807'; g.beginPath(); g.ellipse(cx, y, r, r * .5, 0, 0, 7); g.fill(); g.strokeStyle = '#d9dde2'; g.lineWidth = ring ? 1.8 : .8; g.stroke();
+    if (!ring) { g.fillStyle = sg; g.beginPath(); g.roundRect(cx - r * 1.25, y + s * (2 + lift) - 1.8, r * 2.5, 3.6, 1.8); g.fill(); }
+    if (o > .5) { g.globalAlpha = .55; g.strokeStyle = '#8ff0df'; g.lineWidth = 1.2; g.beginPath(); g.arc(cx, y + s * lift, r + 6, s < 0 ? Math.PI * 1.25 : Math.PI * .25, s < 0 ? Math.PI * 1.75 : Math.PI * .75); g.stroke(); g.globalAlpha = 1; }
+  });
+  if (w) {
+    let m = 0; for (const v of w) m = Math.max(m, Math.abs(v)); amp = Math.max(1.5, amp * .98, m); const wy = v => cy - v / amp * H * .3;
+    g.beginPath(); w.forEach((v, i) => g.lineTo(X(i / (w.length - 1) * totalOf(st.bore)), wy(v))); g.strokeStyle = '#8ff0df'; g.lineWidth = 3; g.lineJoin = 'round'; g.stroke(); g.lineTo(X(totalOf(st.bore)), cy); g.lineTo(X(0), cy); g.fillStyle = '#8ff0df30'; g.fill();
+  }
+  g.fillStyle = '#f0c4c0'; g.font = '13px "Zen Kaku Gothic New","Yu Gothic UI",sans-serif'; g.textAlign = 'left'; const ty = H - 6; g.fillText('マウスピース', X(0), ty); g.textAlign = 'right'; g.fillText('ベル', X(totalOf(st.bore)), ty); g.textAlign = 'center';
+  if (W > 560) { g.fillText('バレル', X(100), ty); g.fillText('上管', X(230), ty); g.fillText('下管', X(450), ty); }
+  g.fillStyle = '#8ff0df'; g.fillText('管の中の圧力と、開いている孔', W / 2, 16);
+}
+// マウスピース先端の拡大図 (縦を大きく拡大)。リードの曲がりは音の計算と同じ式
+function tipView() {
+  const [g, W, H] = fit($('mpc')), dp = live ? Math.max(0, Math.min(12, live.dp)) : 0, E = REED.E * (4 + 5 * st.stiff) / 6.5 * Math.pow(st.len / 18.5, 1.8) * Math.pow(st.tip / 1.195, -.47), F = live ? live.m.F : REED.F * (.6 + .8 * st.lip) * Math.sqrt(st.tip / 1.195);
+  const gap = reedShape(st.tip, st.len, dp, E, F), L = 34, X = x => 14 + x / L * (W - 28), sy = (H - 74) / 5.2, y0 = H - 64, lay = x => x < st.len ? st.tip * (1 - x / st.len) ** 2 : 0, roof = x => st.tip + .15 + 3 * (x / L) ** .8 + (st.baffle ? -.9 * st.baffle * Math.sin(Math.PI * Math.min(1, x / 32)) ** 2 : 0);
+  const Y = v => y0 - v * sy, line = f => { for (let x = 0; x <= L; x += .5) g.lineTo(X(x), Y(f(x))); };
+  g.fillStyle = '#1a110e'; g.beginPath(); g.moveTo(X(0), Y(lay(0) + .04)); line(x => roof(x)); g.lineTo(X(L), 0); g.lineTo(X(L) , 0); g.lineTo(X(9), 0); g.closePath(); g.fill();
+  g.strokeStyle = '#f0c4c0'; g.lineWidth = 1.5; g.setLineDash([5, 4]); g.beginPath(); line(lay); g.stroke(); g.setLineDash([]);
+  const top = x => { const i = x / RDX, a = Math.floor(i), n = gap.length - 1; return lay(x) - (a >= n ? 0 : gap[a] + (gap[a + 1] - gap[a]) * (i - a)); };
+  g.fillStyle = '#e2c68e'; g.beginPath(); line(top); for (let x = L; x >= 0; x -= .5) g.lineTo(X(x), Y(top(x) - Math.min(.8, reedT(x)))); g.closePath(); g.fill();
+  const lx = X(10), lk = 6 + 10 * st.lip; g.fillStyle = '#d9767a'; g.beginPath(); g.ellipse(lx, Y(top(10) - reedT(10)) + 9, 4 / L * (W - 28), 10, 0, 0, 7); g.fill();
+  g.fillStyle = '#f0c4c0'; g.font = '13px "Zen Kaku Gothic New","Yu Gothic UI",sans-serif'; g.textAlign = 'left'; if (W >= 240) g.fillText('先端', X(0), H - 6); g.textAlign = 'center'; g.fillText('下唇', W < 240 ? lx - 8 : lx, H - 6); g.textAlign = 'left'; g.fillText(W < 240 ? '離れ始め' : 'リードが離れ始める所', X(st.len) - 14, H - 6); g.beginPath(); g.moveTo(X(st.len), Y(0)); g.lineTo(X(st.len), H - 22); g.stroke();
+  $('gapv').textContent = `${gap[0].toFixed(2)} mm`;
+}
+// アンブシュア。左 = 口の断面 (計算の値で動く)、右 = 正面から見た筋肉の働き (そこから推定した目安)
+const em = { ring: .08, ck: .08, co: .1, cn: .08, wd: 0, op: 0, jw: 4, puff: 0, P: 0, b: 0, rel: 0, aim: 0, h: .25, t: 0 };
+function mouthView() {
+  const [g, W, H] = fit($('emb')), m = live && live.m, on = m && m.P > .15, ease = (k, v, r = .25) => { em[k] += (v - em[k]) * r; };
+  ease('P', m ? m.P : 0); ease('b', on ? Math.min(1, m.F * (1 + .25 * m.hi + .25 * m.top) / 7) : .08);
+  em.rel = Math.max(em.rel * .9, m ? m.rel : 0); em.aim = Math.max(em.aim * .9, m ? m.aim : 0); em.t = Math.max(em.t * .6, m ? m.tongue : 0);
+  ease('h', on ? .2 + (m.tone > .05 ? .8 * Math.max(0, Math.min(1, Math.log2(m.f / 415) / 2)) : 0) - .75 * m.eq : .15, .35);
+  // 力の入り方 0〜1 (目安)。唇の力・噛む強さ・音の高さ・息の圧力から決め、口を O にしたりゆるめたりすると抜ける
+  const c1 = v => Math.max(0, Math.min(1, v)), bt = on ? m.bite : 0, lp = (st.lip - .5) * .6, dP = on ? (m.P - 3.8) / 3 : 0;
+  ease('ring', on ? c1(.55 + .4 * bt + lp + .1 * m.hi + .06 * m.top + .25 * dP - .4 * m.eq - .45 * em.rel) : .06); ease('ck', on ? c1(.45 + .5 * dP + .15 * m.hi + .15 * bt - .15 * m.eq) : .06);
+  ease('co', on ? c1(.5 + .3 * bt + .3 * dP + .2 * m.hi - .3 * m.eq - .2 * em.rel) : .08); ease('cn', on ? c1(.82 + .12 * bt + .04 * m.hi - .08 * m.eq) : .06); // 顎の正面は、吹いている間ずっと張っている
+  ease('op', on ? m.eq : 0); ease('wd', on && m.tone > .05 ? c1(Math.log2(m.f / 392) / 1.6) * (1 - m.eq) : 0); // op: 「フオア」のように喉と唇の上下を開く度合い。wd: 「ヘ」のように横長に締め、舌の中ほどを上げる度合い
+  ease('jw', on ? Math.max(0, 2.4 - 2.4 * bt - 3 * lp + 4.6 * m.eq + 1.5 * em.rel) : 4.5); ease('puff', on ? c1(m.P / 6 - .75 * em.ck) : 0);
+  const p = Math.min(1, em.P / 6), rg = em.ring, k = Math.min(W / 372, H / 170), ox = (W - 372 * k) / 2, col = v => { v = Math.max(0, Math.min(1, v)); return `rgb(${120 + 135 * v | 0},${50 + 140 * v | 0},${66 + 30 * v | 0})`; };
+  g.save(); g.translate(ox, (H - 170 * k) / 2); g.scale(k, k); g.lineJoin = g.lineCap = 'round';
+  const path = (d, f, st, w = 1) => { const q = new Path2D(d); if (f) { g.fillStyle = f; g.fill(q); } if (st) { g.strokeStyle = st; g.lineWidth = w; g.stroke(q); } };
+  const mix = (v, a, b) => a + (b - a) * v, tone = v => `rgb(${mix(v, 142, 226) | 0},${mix(v, 74, 62) | 0},${mix(v, 74, 52) | 0})`, light = v => `rgba(255,${mix(v, 190, 214) | 0},${mix(v, 176, 160) | 0},${mix(v, .22, .75)})`;
+  // 断面
+  const jaw = em.jw, op = em.op, wd = em.wd, lx = 1 - em.cn; // lx: 顎の肉のたるみ
+  path('M96 4C92 20 90 28 84 38C78 48 70 52 72 57C75 61 82 60 83 64C82 68 78 70 79 75L100 78L82 ' + (88 + jaw) + `C${80 - 2 * lx} 92 ${87 - 6 * lx} 96 ${86.5 - 7 * lx} 104C${85 - 8 * lx} 111 ${86 - 7 * lx} 120 95 125` + 'C108 130 124 130 132 138L134 164H186V4Z', '#c98d7c');
+  path(`M88 76C104 ${62 - op} 132 ${60 - 3 * op} ${146 + 2 * op} ${72 - 5 * op}C${156 + 7 * op} 82 ${157 + 9 * op} 110 ${156 + 4 * op} 164H140C140 140 138 128 128 118L92 ${96 + jaw}Z`, '#4a1020');
+  // 舌。表面の点を通るなめらかな線。高い音では中ほどを上顎へ近づけ、舌先は低く開けておく。ベンドでは根元を前へ引いて喉の奥を広げる
+  { const tp = em.t > .1, q = [[tp ? 101 : 105, tp ? 88 : 98 + 1.5 * wd + 3 * op], [113, 94 - 2 * wd + 5 * op], [124, 89 - 13 * wd + 9 * op], [134, 88 - 15 * wd + 14 * op], [143 - 3 * op, 96 - 11 * wd + 13 * op], [149 - 9 * op, 116 - 4 * wd + 4 * op], [149 - 10 * op, 140], [148 - 5 * op, 172], [138, 172], [136, 140], [124, 120], [110, 108]], n = q.length;
+    g.save(); g.beginPath(); g.rect(60, 0, 130, 164); g.clip(); g.beginPath(); g.moveTo(...q[0]); for (let i = 0; i < n; i++) { const [a, b, c, d] = [-1, 0, 1, 2].map(j => q[(i + j + n) % n]); g.bezierCurveTo(b[0] + (c[0] - a[0]) / 6, b[1] + (c[1] - a[1]) / 6, c[0] - (d[0] - b[0]) / 6, c[1] - (d[1] - b[1]) / 6, c[0], c[1]); } g.fillStyle = '#d9767a'; g.fill(); g.strokeStyle = '#8f3a48'; g.lineWidth = 1; g.stroke(); g.restore(); }
+  // 下顎の骨と、その正面に張り付く肉。張ると薄く骨に押し付けられ、緩むと厚くたるむ
+  path(`M91 ${105 + jaw}L99.5 ${105 + jaw}C101 113 105 119 109 125C101 127 94 124 ${91.5} 119C90.4 115 90.4 111 91 ${105 + jaw}Z`, '#f1e3cb', '#b98f78', .8);
+  g.lineCap = 'round'; path(`M${88.5 - 2 * lx} ${99 + jaw * .6}C${88.4 - 4 * lx} 107 ${88 - 4 * lx} 114 ${92 - 2 * lx} 121`, null, tone(em.cn), 2.4 + 3.6 * lx);
+  if (on) { path('M78 103V117M75 113.5L78 118L81 113.5', null, '#fff3ee', 1.5); }
+  g.save(); g.translate(104, 77); g.rotate(Math.PI - .5); path('M0 0L30 9L96 11V-11L34 -9L0 -1Z', '#120b09', '#5b4840', .8); path('M1 -1.6L60 -9.5L60 -12L1 -2.6Z', '#e2c68e'); g.restore();
+  path('M86 62L95 62L93 74L88 73Z', '#fff8ee'); path(`M90 ${95 + jaw}L97 ${93 + jaw}L99 ${106 + jaw}L91 ${107 + jaw}Z`, '#fff8ee');
+  // 唇の断面 (口輪筋の切り口)。締まると丸く厚くなって寄り、緩むと薄く離れる
+  const lip = (x, y, a, b, t) => { g.fillStyle = '#c98d7c'; g.beginPath(); g.ellipse(x, y, a + 2.2, b + 2, t, 0, 7); g.fill(); g.fillStyle = col(rg); g.beginPath(); g.ellipse(x, y, a, b, t, 0, 7); g.fill(); };
+  path(`M75 52L86 52L85 ${66 + 5 * rg}L${76 + 1.5 * rg} ${66 + 5 * rg}Z`, '#c98d7c');
+  lip(87, 93 + jaw * .55, 8.6 - 1.4 * rg, 3 + 2.6 * rg, -.5); lip(79.5 + 1.5 * rg, 67 + 5.5 * rg, 3 + 1.6 * rg, 8 - 1.2 * rg, .12);
+  if (em.P > .15) { g.strokeStyle = '#8ff0df'; g.lineWidth = 1 + 3 * p; g.beginPath(); g.moveTo(151, 150); g.lineTo(151, 118 - 22 * p); g.moveTo(147, 124 - 22 * p); g.lineTo(151, 118 - 22 * p); g.lineTo(155, 124 - 22 * p); g.stroke(); }
+  // 正面。筋肉は、縮むと短く太く明るく、緩むと長く薄く暗くなる
+  g.translate(212, 0); const cx = 80, cy = 88, puf = 9 * em.puff, L = 6 - puf, R = 154 + puf, ch = 158 + 3 * em.cn;
+  path(`M14 0C8 26 ${L} 62 ${L + 2} 92C${L + 5} 122 30 ${ch - 14} 56 ${ch}C68 ${ch + 7} 92 ${ch + 7} 104 ${ch}C130 ${ch - 14} ${R - 5} 122 ${R - 2} 92C${R} 62 152 26 146 0Z`, '#d9a08e');
+  path('M66 0C65 16 60 24 60 32C60 39 67 40 71 38C76 43 84 43 89 38C93 40 100 39 100 32C100 24 95 16 94 0Z', '#c98d7c'); path('M66 37C68 34 72 35 73 38M94 37C92 34 88 35 87 38', null, '#7d443d', 2);
+  // 口輪筋の輪: 外側 (Ro, ro) と内側 (Ri, ri)。マウスピースは半幅 15 × 9
+  const slack = 1 - rg, sx = slack * (1 - .45 * op), Ro = 29 + 17 * sx + 8 * wd, ro = 21 + 12 * slack - 4 * wd + 4 * op, Ri = 15.5 + 11 * sx ** 2.2 + 2.5 * wd, ri = 9.4 + 7.5 * slack ** 2.2 + 3.5 * op;
+  // 両端 A, B の間の筋肉。w = 緩んだときの太さ、v = 力、n = 繊維の数、sag = たるみ
+  const muscle = (ax, ay, bx, by, w, v, n, sag) => { const dx = bx - ax, dy = by - ay, l = Math.hypot(dx, dy), nx = -dy / l, ny = dx / l, h = w * (.75 + .6 * v), q = sag * (1 - v), at = (t, o) => { const e = .78 - .42 * t + (.12 + .26 * v) * Math.sin(Math.PI * t), z = o * h * e + q * Math.sin(Math.PI * t); return [ax + dx * t + nx * z, ay + dy * t + ny * z]; }, run = (o, d) => { for (let i = 0; i <= 12; i++) g.lineTo(...at(d ? 1 - i / 12 : i / 12, o)); };
+    g.fillStyle = tone(v); g.beginPath(); run(-.5); run(.5, 1); g.closePath(); g.fill(); g.strokeStyle = light(v); g.lineWidth = .7 + .5 * v; for (let i = 0; i < n; i++) { g.beginPath(); run((i + .5) / n - .5); g.stroke(); } };
+  for (const sd of [-1, 1]) { g.save(); g.translate(cx, 0); g.scale(sd, 1);
+    const mx = Ro - 1 + 3 * em.co * slack, my = cy + 1 + 2.5 * slack; // 口角 (筋肉が集まる所)
+    muscle(71 + puf * .8, cy - 9, mx, my, 34, em.ck, 6, -5 - puf); // 頬筋
+    muscle(57, 26, mx - 2, my - 3, 11, em.co * .8, 3, 3); // 大頬骨筋
+    muscle(37, ch - 15, mx - 2, my + 3, 17, em.co, 4, 3); // 口角下制筋
+    muscle(19 + 3 * em.cn, ch - 9, 11 + 4 * slack, cy + ro - 5, 19, em.cn, 5, 2); // 下唇下制筋: 下唇を引き下げ、顎を平らに張る
+    g.restore(); }
+  // 顎先: 張ると平らに伸び、緩むと丸く盛り上がる
+  { const v = em.cn, y = ch - 12 + 3 * v, a = 11 - 3 * v, b = 8 + 5 * v; g.fillStyle = '#d9a08e'; g.beginPath(); g.ellipse(cx, y, a, b, 0, 0, 7); g.fill(); g.strokeStyle = `rgba(125,68,61,${.75 * (1 - v)})`; g.lineWidth = 1.6; g.beginPath(); g.arc(cx, y + 1, 7, Math.PI * 1.15, Math.PI * 1.85); g.stroke(); }
+  // 口輪筋
+  { const ring = (a, b) => { g.beginPath(); g.ellipse(cx, cy, a, b, 0, 0, 7); };
+    ring(Ro, ro); g.fillStyle = tone(rg); g.fill(); const n = 6; for (let i = 0; i < n; i++) { const t = (i + .6) / (n + .4); ring(mix(t, Ri + 3, Ro), mix(t, ri + 3, ro)); g.strokeStyle = light(rg); g.lineWidth = mix(rg, .7, 1.5); g.stroke(); }
+    if (rg > .45) { g.strokeStyle = `rgba(110,40,38,${(rg - .45) * 1.3})`; g.lineWidth = 1.2; for (let i = 0; i < 20; i++) { const t = i / 20 * 2 * Math.PI + .16, c = Math.cos(t), z = Math.sin(t); g.beginPath(); g.moveTo(cx + c * (Ri + 3), cy + z * (ri + 3)); g.lineTo(cx + c * mix(.55, Ri, Ro), cy + z * mix(.55, ri, ro)); g.stroke(); } }
+    const lw = 3.2 + 2.6 * slack; ring(Ri + lw / 2, ri + lw / 2); g.strokeStyle = '#c4575c'; g.lineWidth = lw; g.stroke(); ring(Ri, ri); g.fillStyle = '#2a060c'; g.fill(); }
+  for (const sd of [-1, 1]) { g.fillStyle = tone(em.co); g.beginPath(); g.ellipse(cx + sd * (Ro + 3 * em.co * slack), cy + 1 + 2.5 * slack, 3.4 + 1.6 * em.co, 4.5 + 2.4 * em.co, 0, 0, 7); g.fill(); g.strokeStyle = light(em.co); g.lineWidth = 1; g.stroke(); }
+  path('M65 88C65 80 72 79 80 79C88 79 95 80 95 88L94 94C94 96 92 97 90 97H70C68 97 66 96 66 94Z', '#120b09', '#5b4840', .8); g.fillStyle = '#e2c68e'; g.fillRect(68, 94, 24, 2.6);
+  g.restore();
+  const X = x => ox + x * k, Yy = y => (H - 170 * k) / 2 + y * k, pct = v => Math.round(v * 100) + '%'; g.font = '13px "Zen Kaku Gothic New","Yu Gothic UI",sans-serif'; g.fillStyle = '#2a0a10'; g.textAlign = 'left'; g.fillText('舌', X(127), Yy(112 + 4 * op)); g.fillStyle = '#fff3ee'; g.textAlign = 'right'; g.fillText('下唇', X(72), Yy(132));
+  const tag = (t, x, y) => { const w = g.measureText(t).width + 10; x = Math.min(W - w / 2, Math.max(w / 2, x)); g.fillStyle = '#4d0719d9'; g.beginPath(); g.roundRect(x - w / 2, y - 14, w, 19, 5); g.fill(); g.fillStyle = '#fff3ee'; g.textAlign = 'center'; g.fillText(t, x, y); };
+  tag(`口輪筋 ${pct(rg)}`, X(292), Yy(62 - 9 * slack)); tag(`頬 ${pct(em.ck)}`, X(230), Yy(66)); tag(`口角 ${pct(em.co)}`, X(352), Yy(120)); tag(`顎 ${pct(em.cn)}`, X(292), Yy(166));
+  // 数値と、いましている動き
+  const F = m ? m.F * (1 - .6 * em.rel) : 0, bar = (id, v, t) => { $('g-' + id).style[id === 'o' ? 'left' : 'width'] = Math.max(0, Math.min(1, v)) * 100 + '%'; $('t-' + id).textContent = t; };
+  $('pv').textContent = `${(m ? m.P : 0).toFixed(1)} kPa`; bar('fl', on ? m.fl / 40 : 0, `${on ? m.fl.toFixed(0) : 0} L/分`); bar('F', on ? F / 6 : 0, `${on ? F.toFixed(1) : '0.0'} N`); bar('o', on ? .12 + .8 * m.eq : .12, on && m.eq > .05 ? `U→O ${Math.round(m.eq * 100)}%` : on && em.wd > .35 ? '「ヘ」の形' : 'U');
+  $('emt').textContent = !on ? '吹くと、息と口の動きが出ます。' : [m.gl ? `指を滑らせています（いま ${nm(Math.round(m.note) - TR)} のあたり）` : '', em.t > .3 ? '舌でリードを止めて息をためています' : '', m.eq > .05 ? m.xg > 1 ? '「フオア」の形で喉の奥と唇の上下を開き、口の中の響きを下げて音を引き下ろしています' : '「フオア」の形に口を開いていますが、この音は口だけではほとんど下がりません' : '', em.rel > .15 ? '口をゆるめて音を移しています' : em.aim > .15 && m.eq < .05 ? '舌の位置で次の音を先に狙っています' : '', em.wd > .35 ? '舌の中ほどを上げて口の中を細め、舌先は開けています（「ヘ」に近い形）' : '', m.eq > .05 ? '' : m.tone > .05 ? `口の中の響きを ${Math.round(m.f)} Hz に合わせています` : '口の中の響きはほとんど使っていません'].filter(Boolean).join('。') + '。';
+}
+// 息の圧力の動き (直近 5 秒)。▲ = 舌をついた所
+const air = []; let tcL = 0;
+function airView() {
+  const [g, W, H] = fit($('air')), m = live && live.m, now = performance.now(); if (m) { air.push([now, m.P, m.tc !== tcL]); tcL = m.tc; } while (air.length && air[0][0] < now - 5200) air.shift();
+  const pc = m ? m.pc : 6.3, top = Math.max(7, pc + .7), X = t => W - (now - t) / 5000 * W, Y = v => H - 12 - v / top * (H - 16); g.font = '13px "Zen Kaku Gothic New","Yu Gothic UI",sans-serif'; g.textAlign = 'left';
+  g.fillStyle = '#4d0719'; g.fillRect(0, Y(top), W, Y(0) - Y(top)); g.fillStyle = '#7d2a3f'; g.fillRect(0, Y(pc), W, Y(pc * .35) - Y(pc));
+  if (air.length > 1) { g.beginPath(); g.moveTo(X(air[0][0]), Y(0)); for (const [t, v] of air) g.lineTo(X(t), Y(v)); g.lineTo(X(air.at(-1)[0]), Y(0)); g.fillStyle = '#8ff0df40'; g.fill(); g.beginPath(); for (const [t, v] of air) g.lineTo(X(t), Y(v)); g.strokeStyle = '#8ff0df'; g.lineWidth = 2.5; g.lineJoin = 'round'; g.stroke(); }
+  g.fillStyle = '#fff3ee'; for (const [t, , k] of air) if (k) { const x = X(t); g.beginPath(); g.moveTo(x, H - 11); g.lineTo(x - 5, H - 1); g.lineTo(x + 5, H - 1); g.fill(); }
+  g.fillStyle = '#f0c4c0'; g.fillText('リードが閉じる', 6, Y(pc) + 14); g.fillText('鳴り始め', 6, Y(pc * .35) - 4);
+}
+const fd = new Float32Array(4096);
+function spec() {
+  const [g, W, H] = fit(sp); if (!ana) return; ana.getFloatFrequencyData(fd); const F = f => Math.log(f / 100) / Math.log(120) * W, df = ctx.sampleRate / ana.fftSize;
+  g.fillStyle = '#f0c4c0'; g.font = '13px sans-serif'; g.textAlign = 'center'; for (const [f, t] of [[200,'200'],[500,'500'],[1000,'1k'],[2000,'2k'],[5000,'5k Hz']]) g.fillText(t, F(f), H - 3);
+  g.beginPath(); g.moveTo(0, H - 18); for (let x = 0; x < W; x += 1.5) { const a = 100 * 120 ** (x / W) / df, b = 100 * 120 ** ((x + 1.5) / W) / df; let v = -200; for (let i = Math.floor(a); i <= b; i++) v = Math.max(v, fd[i]); g.lineTo(x, H - 18 - Math.max(0, Math.min(1, (v + 100) / 80)) * (H - 24)); }
+  g.lineTo(W, H - 18); g.fillStyle = '#8ff0df'; g.fill();
+}
+// 実写風の表示。WebGL や three.js が使えないときは断面図だけにする
+let v3 = null, mode = 'all', waveOn = true, free = false; // free = 誰も触っていない姿勢を見せる
+try { v3 = make3D($('photo')); } catch (e) { console.warn('3D 表示を使えません:', e.message); mode = 'cut'; $('photo').hidden = true; $('stage').hidden = false; for (const b of $('vw').children) b.hidden = true; }
+$('vw').onclick = e => { const b = e.target.closest('button'); if (!b || b.id === 'lookon') return; if (b.dataset.z) { if (mode !== 'cut') +b.dataset.z ? v3.zoom(+b.dataset.z) : (v3.resetRoll(), v3.setView(mode)); } else if (b.id === 'wv') { waveOn = !waveOn; b.setAttribute('aria-pressed', waveOn); } else { mode = b.dataset.v; $('show').className = mode === 'all' || mode === 'cut' ? '' : 'big'; for (const q of $('vw').querySelectorAll('[data-v]')) q.setAttribute('aria-pressed', q === b); $('photo').hidden = mode === 'cut'; $('stage').hidden = mode !== 'cut'; for (const q of $('vw').querySelectorAll('[data-z]')) q.hidden = mode === 'cut'; if (mode !== 'cut') { v3.resetRoll(); v3.setView(mode); } } touch = true; };
+// 3D の視点: 1 本指・左ドラッグ = 回転、右ドラッグ・Shift+ドラッグ・2 本指 = 移動、ホイール・ピンチ = 拡大縮小、2 本指のひねり = 画面の中で回す
+if (v3) { const c = $('photo'), pt = new Map(), down = new Map(), hold = () => { v3.press([...down.values()]); touch = true; }, mid = e => { const r = c.getBoundingClientRect(); return [e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2]; };
+  // キィの上で押すと、離すまでそのキィを押さえる (押さえたまま動かすと回転)
+  c.onpointerdown = e => { if (e.isPrimary) { pt.clear(); down.clear(); } /* 離したことが届かなかった指やボタンを残さない */ pt.set(e.pointerId, mid(e)); c.setPointerCapture(e.pointerId); c.style.cursor = 'grabbing'; const q = e.button === 0 && !e.shiftKey && v3.pick(...mid(e), e.pointerType === 'mouse' ? 4 : 10); if (q) { down.set(e.pointerId, q); if (!held.length) free = true; } hold(); };
+  c.onpointermove = e => { const a = pt.get(e.pointerId); if (!a) return; if (!e.buttons) { end(e); return; } const b = mid(e), dx = b[0] - a[0], dy = b[1] - a[1]; pt.set(e.pointerId, b); touch = true;
+    if (pt.size === 1) { e.buttons & 6 || e.shiftKey ? v3.shift(dx, dy) : v3.orbit(dx, dy); return; }
+    if (pt.size > 2) return; const o = [...pt].find(q => q[0] !== e.pointerId)[1], u = [a[0] - o[0], a[1] - o[1]], w = [b[0] - o[0], b[1] - o[1]], k = Math.hypot(...w) / Math.max(20, Math.hypot(...u));
+    v3.shift(dx / 2, dy / 2); v3.zoom(k, (b[0] + o[0]) / 2, (b[1] + o[1]) / 2); v3.twist(-Math.atan2(u[0] * w[1] - u[1] * w[0], u[0] * w[0] + u[1] * w[1])); };
+  const end = c.onpointerup = c.onpointercancel = c.onlostpointercapture = e => { pt.delete(e.pointerId); if (down.delete(e.pointerId)) hold(); if (!pt.size) c.style.cursor = ''; }; c.oncontextmenu = e => e.preventDefault();
+  c.addEventListener('wheel', e => { const d = e.deltaY * (e.deltaMode ? 16 : 1); if (v3.zoom(Math.exp(-d * (e.ctrlKey ? .01 : .0015)), ...mid(e))) { e.preventDefault(); touch = true; } }, { passive: false }); }
+addEventListener('resize', () => { touch = true; });
+// 鑑賞モード: 画面いっぱいの 3D と、部品ごとの表示の切り替え。隠した部品は覚えておき、閉じている間は全部見せる
+const PARTS = [['マウスピースまわり', [['mp', 'マウスピース'], ['reed', 'リード'], ['lig', 'リガチャー']]], ['バレル', [['barrel', 'バレル']]],
+  ['上管', [['up', '管体'], ['ring1', '人差し指のリングキィ'], ['thumb', '親指のリングキィ'], ['ring2', '中指のリングキィ'], ['kG', 'G キィ'], ['kFs', 'F♯ キィ'], ['reg', 'レジスターキィ'], ['kCs', '左手薬指の C♯ キィ'], ['kB', '左手小指の B キィ'], ['tr1', 'C のトリルキィ'], ['tr2', 'B♭ のトリルキィ'], ['tr3', 'F♯/C♯ のトリルキィ'], ['tr4', 'E♭/B♭ のトリルキィ'], ['postU', 'ポストと台座'], ['needleU', '針ばね']]],
+  ['下管', [['low', '管体'], ['rings', '右手のリングキィ'], ['trE', '右手薬指の E トリルキィ'], ['rEb', '右手小指の E♭ キィ'], ['rFs', '右手小指の F♯ キィ'], ['rD', '右手小指の D キィ'], ['rE', '右手小指の E キィ'], ['lEb', '左手小指の E♭ レバー'], ['lD', '左手小指の D レバー'], ['lE', '左手小指の E レバー'], ['lFs', '左手小指の F♯ レバー'], ['rest', '親指掛け'], ['postL', 'ポストと台座'], ['needleL', '針ばね']]],
+  ['ベル', [['bell', 'ベル']]], ['細かい部品をまとめて', [['pad', 'タンポ'], ['cork', 'コルクと革'], ['spring', 'ばね（板ばね・針ばね）'], ['rod', '芯金とねじの頭']]]];
+let tint = false; const hid = new Set(), looking = () => document.body.classList.contains('look');
+if (v3) { const L = $('lkl'), MAIN = PARTS.slice(0, -1).flatMap(g => g[1].map(p => p[0])), sw = (id, t, c, only) => `<div class="sw${c}"><label><input type="checkbox" role="switch" ${c ? 'data-g' : 'data-p'}="${id}">${t}</label>${only ? `<button data-o="${id}" aria-label="${t}だけを表示">これだけ</button>` : ''}</div>`;
+  L.innerHTML = PARTS.map(([t, q], i) => `<fieldset aria-label="${t}">${q.length > 1 ? sw(i, t, ' gp', i < PARTS.length - 1) : ''}${q.map(([id, n]) => sw(id, n, q.length > 1 ? '' : ' gp', i < PARTS.length - 1).replace(/data-g="(?=[a-z])/, 'data-p="')).join('')}</fieldset>`).join('');
+  const sync = () => { v3.hide(looking() ? hid : new Set()); for (const c of L.querySelectorAll('[data-p]')) c.checked = !hid.has(c.dataset.p); for (const c of L.querySelectorAll('[data-g]')) { const q = PARTS[c.dataset.g][1], n = q.filter(p => !hid.has(p[0])).length; c.checked = n === q.length; c.indeterminate = n > 0 && n < q.length; } touch = true; };
+  const look = on => { if (on && mode === 'cut') $('vw').querySelector('[data-v=all]').click(); document.body.classList.toggle('look', on); for (const e of document.body.children) if (e.id !== 'show' && e.tagName !== 'SCRIPT') e.inert = on; free = on && !held.length; v3.plain = on; v3.tint(on && tint); v3.press([]); v3.resetRoll(); v3.setView(mode); sync(); (on ? $('lkx') : $('lookon')).focus(); };
+  $('lookon').onclick = () => look(true); $('lkx').onclick = () => look(false); addEventListener('keydown', e => { if (e.key === 'Escape' && looking()) look(false); });
+  L.onchange = e => { const d = e.target.dataset, on = e.target.checked; for (const id of d.p ? [d.p] : PARTS[d.g][1].map(p => p[0])) on ? hid.delete(id) : hid.add(id); sync(); };
+  const only = q => { hid.clear(); for (const id of MAIN) if (!q.includes(id)) hid.add(id); sync(); v3.fit(); };
+  L.onclick = e => { const o = e.target.dataset.o; if (o) only(PARTS[o] ? PARTS[o][1].map(p => p[0]) : [o]); };
+  $('lkh').onclick = e => { if (e.target.id === 'tint') { tint = !tint; e.target.setAttribute('aria-pressed', tint); v3.tint(tint); touch = true; return; } const a = e.target.dataset.a; if (!a) return; if (a === 'fit') { v3.fit(); touch = true; return; } hid.clear(); if (a === '0') for (const id of MAIN) hid.add(id); sync(); }; sync(); }
+const OPEN0 = openHoles('');
+function photo() {
+  const [f, ...k] = FING[cur].split(' '), on = held.length > 0, K = new Set(); if (on && free) { free = false; v3.press([]); } if (on) { if (f.includes('R')) K.add('R'); for (const q of k) K.add(q === 'Ab' ? 'Ab:' + st.lever : q === 'E' || q === 'Fs' ? q + ':L' : q === 'F' ? 'F:' + st.eb : q); }
+  touch = v3.draw(free ? HOLES.map(h => OPEN0.has(h[0]) ? 1 : 0) : live ? live.g : rest(), !free && (on || live) ? f : '', K, live && live.P > .05 ? live.w : null, waveOn && !looking());
+}
+const loop = () => { if (!live || live !== dirty) { dirty = live; mode === 'cut' ? draw() : photo(); spec(); tipView(); mouthView(); airView(); } else if (touch) { touch = false; mode === 'cut' ? draw() : photo(); tipView(); mouthView(); airView(); } requestAnimationFrame(loop); };
+show(); keyboard(); label(); loop(); { const s = $('kbs'); s.scrollLeft = (s.scrollWidth - s.clientWidth) * .3; }
+}
+</script></body></html>

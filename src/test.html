@@ -1,0 +1,71 @@
+<!DOCTYPE html><meta charset=utf-8><title>engine test</title><script src="engine.js"></script><script>
+function render(m,o={},sec=1.2,fs=48000,cal=window.CAL){const c=new Clarinet(fs,cal);c.set({noise:0,ear:false,...o});c.noteOn(m,o.v||.7);const out=new Float32Array(sec*fs|0);for(let i=0;i+128<=out.length;i+=128){c.process(out.subarray(i,i+128),128)}return out}
+function mag(b,fs,f,st,n){let re=0,im=0;for(let i=0;i<n;i++){const w=.5-.5*Math.cos(2*Math.PI*i/n),a=2*Math.PI*f*i/fs;re+=b[st+i]*w*Math.cos(a);im+=b[st+i]*w*Math.sin(a)}return 4*Math.hypot(re,im)/n/2}
+function f0(b,fs,st,n,lo=100,hi=2000){ // 正規化自己相関
+  const N=n-Math.ceil(fs/lo)-2;const r=[];let best=0;for(let l=0;l<=fs/lo+1;l++){let s=0,e=0,g=0;for(let i=0;i<N;i+=1){const x=b[st+i],y=b[st+i+l];s+=x*y;e+=x*x;g+=y*y}r[l]=s/Math.sqrt(e*g+1e-20)}
+  const L0=Math.floor(fs/hi);let mx=0;for(let l=L0;l<r.length-1;l++)mx=Math.max(mx,r[l]);
+  let l=L0;while(l<r.length-1&&!(r[l]>.93*mx&&r[l]>=r[l-1]&&r[l]>=r[l+1]))l++;
+  const d=(r[l-1]-r[l+1])/(2*(r[l-1]-2*r[l]+r[l+1]));return{f:fs/(l+d),c:r[l]}}
+function rms(b,s,n){let e=0;for(let i=0;i<n;i++)e+=b[s+i]**2;return Math.sqrt(e/n)}
+function ana(m,o,fs=48000,cal){const b=render(m,o,1.2,fs,cal),st=fs*.8|0,n=fs*.3|0,r=rms(b,st,n);if(r<1e-4)return{m,sil:1};const q=f0(b,fs,st,n),T=440*2**((m-71)/12);
+ let k=0,R=rms(b,st,n);const w=fs*.01|0;while(k*w<st&&rms(b,k*w,w)<.7*R)k++;
+ return{m,ct:+(1200*Math.log2(q.f/T)).toFixed(1),c:+q.c.toFixed(3),r:+r.toFixed(3),on:k*10,h:[1,2,3,4,5,6,7,8,9].map(i=>i*q.f>fs/2?-99:Math.round(20*Math.log10(mag(b,fs,q.f*i,st,n)/mag(b,fs,q.f,st,n)+1e-6)))}}
+const row=r=>r.sil?r.m+' SILENT':`${r.m} ct${r.ct} c${r.c} rms${r.r} on${r.on} [${r.h}]`;
+</script>
+<script>
+function quick(m,o,fs=48000,cal){const b=render(m,o,.6,fs,cal),st=fs*.4|0,n=fs*.18|0,r=rms(b,st,n);if(r<1e-3)return'--';return Math.round(1200*Math.log2(f0(b,fs,st,n).f/(440*2**((m-71)/12))))}
+const tag=c=>Math.abs(c)<150?c:c>0?'^':c=='--'?'--':'v';
+</script>
+<script>
+function grid(bores=['rcp','y250','poly']){const ns=Object.keys(FING).map(Number),out=['     '+ns.join(' ')];
+for(const bore of bores)for(const [stiff,lip] of [[.5,.5],[.3,.5],[.8,.5],[.5,.25],[.5,.8]])for(const breath of [3,3.8,4.8])out.push(`${bore} s${stiff} l${lip} P${breath}: `+ns.map(m=>tag(quick(m,{bore,stiff,lip,breath}))).join(' '));return out.join('\n')}
+</script>
+<script>
+function makeCal(){const R={};for(const bore of ['rcp','y250','poly']){R[bore]={};for(const m of Object.keys(FING).map(Number)){const r=ana(m,{bore,breath:3.8},48000,{});R[bore][m]=r.sil?null:[Math.round(r.ct),+((.25/r.r)**.75).toFixed(2)]}}return R}
+function slur(a,b,o={},sec=.5,fs=48000,cal=window.CAL){const c=new Clarinet(fs,cal);c.set({noise:0,breath:3.8,ear:false,...o});const n=fs*sec|0,out=new Float32Array(n*2);c.noteOn(a,.7);for(let i=0;i+128<=2*n;i+=128){if(i>=n&&i<n+128)c.noteOn(b,.7,true);c.process(out.subarray(i,i+128),128)}
+ const s=n+fs*.25|0,w=fs*.18|0;return rms(out,s,w)<1e-3?'--':Math.round(1200*Math.log2(f0(out,fs,s,w).f/(440*2**((b-71)/12))))}
+</script>
+<script>
+function env(m,o){const b=render(m,o,1,48000),st=33600,n=12000,q=440*2**((m-71)/12);const f=f0(b,48000,st,n).f,r=mag(b,48000,f,st,n);const bands=[[800,1600],[1600,3200],[3200,6400],[6400,12800]];return bands.map(([a,z])=>{let e=0;for(let k=1;k*f<z;k++)if(k*f>=a)e+=mag(b,48000,k*f,st,n)**2;return Math.round(10*Math.log10(e/r/r+1e-9))}).join(',')}
+</script>
+<script>
+// 運指 f を音 w で鳴らし、音程ずれを補正に反映して 2 回目を測る
+function tryF(w,f,ps=[3.2,3.8,4.6,5.4],ct0=60){FING[w]=f;let c=ct0;for(let i=0;i<2;i++){const r=quick(w,{breath:4},48000,{[w]:[c,1]});if(typeof r==='number'&&Math.abs(r)<200)c+=r}
+ return Math.round(c)+' '+ps.map(b=>tag(quick(w,{breath:b},48000,{[w]:[c,1]}))).join(',')}
+</script>
+<script>
+// スラーのつながり: 移った先の音程、谷の深さ (dB, 前後の弱い方の音量が基準)、-6 dB を下回る時間 (ms)、落ち着くまでの時間
+function join2(a,b,o={},fs=48000,setup){const c=new Clarinet(fs,CAL);c.set({noise:0,breath:3.8,ear:false,...o});if(setup)setup(c);const n=fs*.4|0,N=Math.ceil(n*2.2/128)*128,out=new Float32Array(N);c.noteOn(a,.7);const at=Math.ceil(n/128)*128;for(let i=0;i<N;i+=128){if(i===at)c.noteOn(b,.7,true);c.process(out.subarray(i,i+128),128)}
+ const w=fs*.008|0,hop=fs*.001|0,lv=s=>rms(out,s,w),A=rms(out,at-fs*.1|0,fs*.08|0),s=at+(fs*.24|0),L=fs*.18|0,B=rms(out,s,L),ref=Math.min(A,B);if(B<1e-3)return{c:'--'};
+ let mn=9,low=0;for(let i=at-w;i<at+fs*.16;i+=hop){const v=lv(i)/ref;mn=Math.min(mn,v);if(v<.5)low++}
+ return{c:Math.round(1200*Math.log2(f0(out,fs,s,L).f/(440*2**((b-71)/12)))),dip:Math.round(20*Math.log10(mn+1e-5)),low,out,at}}
+const J=r=>r.c==='--'?'--':`${tag(r.c)}/${r.dip}dB/${r.low}ms`;
+</script>
+<script>
+async function allSlurs(ds,o={},setup){const ns=Object.keys(FING).map(Number),bad=[],dips=[],lows=[];let k=0,worst=[];for(const d of ds)for(const m of ns)if(m+d in FING){const r=join2(m,m+d,o,48000,setup);k++;if(r.c==='--'||Math.abs(r.c)>40)bad.push(m+'>'+(m+d)+':'+r.c);else{dips.push(r.dip);worst.push([r.low,r.dip,m+'>'+(m+d)])}await new Promise(z=>setTimeout(z,0))}
+ worst.sort((a,b)=>b[0]-a[0]);dips.sort((a,b)=>a-b);return `n${k} bad${bad.length} [${bad.join(' ')}] dip median ${dips[dips.length>>1]} 5% ${dips[dips.length*.05|0]} worst ${worst.slice(0,14).map(x=>x[2]+' '+x[1]+'dB '+x[0]+'ms').join(', ')}`}
+</script>
+<script>
+// つなぎ目の「ギャッ」: 6 ms 窓で 900-7000 Hz のうち、前後の定常音のどちらにもない余分な強さ (dB)、またその時刻。tr=1 で時系列
+function squeak(a,b,o={},tr,setup){const fs=48000,r=join2(a,b,o,fs,setup);if(!r.out)return{c:'--',x:99};const N=384,B=[[600,1000],[1000,1600],[1600,2500],[2500,4000],[4000,7000]];
+ const lv=s=>{const e=B.map(()=>0);let tot=0;for(let k=1;k<56;k++){const f=k*125;let re=0,im=0;for(let i=0;i<N;i++){const w=.5-.5*Math.cos(2*Math.PI*i/N),p=2*Math.PI*f*i/fs;re+=r.out[s+i]*w*Math.cos(p);im+=r.out[s+i]*w*Math.sin(p)}const q=re*re+im*im;tot+=q;B.forEach(([l,h],j)=>{if(f>=l&&f<h)e[j]+=q})}return[...e,tot]};
+ const A=[],Z=[];for(let i=0;i<8;i++){A.push(lv(r.at-4800+i*400));Z.push(lv(r.at+12000+i*400))}const mx=j=>Math.max(...A.map(v=>v[j]),...Z.map(v=>v[j]));let x=-99,xt=0,xb=0,T=[];
+ for(let t=-4;t<90;t+=2){const v=lv(r.at+t*48),d=B.map((_,j)=>10*Math.log10(v[j]/mx(j)+1e-9)+0);T.push(t+':'+d.map(q=>Math.round(q)).join(',')+'|'+Math.round(10*Math.log10(v[5]/mx(5)+1e-9)));d.forEach((q,j)=>{const abs=10*Math.log10(v[j]/mx(5)+1e-9);if(abs>-26&&q>x){x=q;xt=t;xb=j}})}
+ return{c:r.c,dip:r.dip,low:r.low,x:Math.round(x),t:xt,b:xb,T:tr?T.join('  '):''}}
+const Q=q=>q.c==='--'?'--':`${tag(q.c)}/${q.dip}dB/${q.low}ms/+${q.x}@${q.t}b${q.b}`;
+</script>
+<script>
+// 裏返りの強さ: 移った後 t ms の、狙った音の倍音でない成分の最大値 (基音比 dB)。8/14/20/30/45 ms
+function gya(a,b,o={}){const r=join2(a,b,o);if(!r.out)return'--';const F=440*2**((b-71)/12),N=960;return tag(r.c)+' '+r.dip+'dB '+[8,14,20,30,45].map(t=>{const s=r.at+t*48,A=f=>{let re=0,im=0;for(let i=0;i<N;i++){const w=.5-.5*Math.cos(2*Math.PI*i/N),p=2*Math.PI*f*i/48000;re+=r.out[s+i]*w*Math.cos(p);im+=r.out[s+i]*w*Math.sin(p)}return re*re+im*im};
+ let m=0,mf=0;const f1=A(F);for(let f=150;f<2600;f+=25){const h=Math.max(1,Math.round(f/F));if(Math.abs(f-h*F)<90)continue;const q=A(f);if(q>m){m=q;mf=f}}return Math.round(10*Math.log10(m/f1))+'@'+mf}).join(' ')}
+</script>
+<script>
+// つまみを広く動かしたとき、鳴らない音・裏返る音を数える
+async function robust(q={},ns=[52,56,60,64,67,70,71,74,77,80,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96]){const by={},cells=[];let n=0,b=0;for(const breath of [2.5,3,3.8,4.6,5.5])for(const stiff of [0,.25,.5,.75,1])for(const lip of [.1,.3,.5,.7,.9]){let k=0;for(const m of ns){const c=tag(quick(m,{breath,stiff,lip,...q}));n++;if(typeof c!=='number'){b++;k++;by[m]=(by[m]||0)+1}}cells.push(k);await new Promise(z=>setTimeout(z,0))}return b+'/'+n+' '+JSON.stringify(by)+' cells '+cells.join(',')}
+</script>
+<script>
+// 画面と同じ条件 (442 Hz, 雑音, キィ側マイク, 耳あり) のスラー。移った 0.35 s 後の音量と音程で、停止・裏返りを探す
+function uiSlur(a,b,q={},v=.7,fs=48000){const c=new Clarinet(fs,CAL);c.set({noise:.25,breath:3.8,a4:442,mic:'key',dist:1,ear:true,...q});const run=s=>{const N=Math.ceil(s*fs/128)*128,o=new Float32Array(N);for(let i=0;i<N;i+=128)c.process(o.subarray(i,i+128),128);return o};
+ c.noteOn(a,v);run(.25);c.noteOn(b,v,true);const o=run(.5),s=fs*.33|0,L=fs*.16|0,r=rms(o,s,L);return !(r>.02)?'停止':tag(Math.round(1200*Math.log2(f0(o,fs,s,L).f/(442*2**((b-71)/12)))))}
+async function uiAll(ds,sets,log){const ns=Object.keys(FING).map(Number);for(const n in sets){const bad=[];let k=0,off=0;for(const d of ds)for(const m of ns)if(m+d in FING){const r=uiSlur(m,m+d,sets[n]);k++;if(typeof r!=='number')bad.push(m+'>'+(m+d)+r);else if(Math.abs(r)>25)off++;await new Promise(z=>setTimeout(z,0))}log.push(`${n}: ${k} 通り 失敗${bad.length} [${bad.join(' ')}] 25cent超 ${off}`)}}
+</script>
