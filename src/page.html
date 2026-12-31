@@ -14,7 +14,7 @@ button,select{font:inherit;color:var(--ink);background:var(--deep);border:1px so
 button:hover{background:#3a0412}button[aria-pressed=true]{background:var(--ink);color:var(--deep)}
 :focus-visible{outline:3px solid var(--wave);outline-offset:2px}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-#stage,#photo{display:block;width:100%;height:clamp(120px,22vh,250px)}#show.big :is(#stage,#photo){height:clamp(250px,34vw,430px)}#pic{position:relative}#nm{position:absolute;left:calc(max(0px,(100% - 1240px)/2) + max(16px,3vw));top:0;pointer-events:none;display:flex;gap:8px;align-items:baseline}#photo{touch-action:none;cursor:grab;-webkit-mask-image:linear-gradient(#0000,#000 12%,#000 86%,#0000);mask-image:linear-gradient(#0000,#000 12%,#000 86%,#0000)}[hidden]{display:none!important}#vw{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}#vw button{flex:none;font-size:14px;padding:4px 12px}@media(min-width:761px){#vw button,header button{min-height:36px;padding-block:2px}}#hint{padding-bottom:20px;font-size:14px;color:var(--soft)}
+#stage,#photo,#flat{display:block;width:100%;height:clamp(120px,22vh,250px)}#show.big :is(#stage,#photo,#flat){height:clamp(250px,34vw,430px)}#pic{position:relative}#nm{position:absolute;left:calc(max(0px,(100% - 1240px)/2) + max(16px,3vw));top:0;pointer-events:none;display:flex;gap:8px;align-items:baseline}#photo{touch-action:none;cursor:grab}#flat{touch-action:pan-y}#photo,#flat{-webkit-mask-image:linear-gradient(#0000,#000 12%,#000 86%,#0000);mask-image:linear-gradient(#0000,#000 12%,#000 86%,#0000)}[hidden]{display:none!important}#vw{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}#vw button{flex:none;font-size:14px;padding:4px 12px}@media(min-width:761px){#vw button,header button{min-height:36px;padding-block:2px}}#hint{padding-bottom:20px;font-size:14px;color:var(--soft)}
 #body{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr) minmax(0,1.15fr);gap:4px 28px;padding-block:6px 6px}#body h2{font-size:16px;margin:0 0 4px;display:flex;justify-content:space-between;align-items:center;gap:8px;height:30px}#body h2 output{font-size:22px;font-weight:700}#pv{font-size:26px!important}
 #emb,#mpc{display:block;width:100%;height:clamp(170px,31vh,340px)}#air{display:block;width:100%;height:calc(clamp(170px,31vh,340px) - 84px)}#emt{grid-column:1/-1;margin:0;font-size:14px;min-height:1.6em;color:var(--soft)}
 .ga{display:grid;grid-template-columns:4.4em minmax(0,1fr) 5.6em;gap:10px;align-items:center;height:28px;font-size:14px}.ga i{height:8px;border-radius:4px;background:var(--deep);position:relative}.ga b{position:absolute;left:0;top:0;height:100%;border-radius:4px;background:var(--wave)}.ga .pt{width:14px;height:14px;top:-3px;border-radius:50%;margin-left:-7px}.ga output{text-align:right;color:var(--ink)}
@@ -39,7 +39,7 @@ section{padding-block:26px}.src{background:var(--deep)}
 @media(max-width:760px){.now{grid-template-columns:minmax(0,1fr) 150px}#spec{grid-column:1/-1}#body{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:6px 18px}#body>:first-child{grid-column:1/-1}#emb{height:min(48vw,31vh)}#mpc{height:190px}#air{height:106px}#body h2 output{font-size:16px}#pv{font-size:20px!important}.ga{grid-template-columns:4.2em minmax(0,1fr) 4.9em;gap:6px;font-size:13px}#body h2{font-size:14px;white-space:nowrap}#emt{min-height:3.2em}#msg{font-size:13px;line-height:1.4}header .row{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}header button{flex:none;font-size:14px;padding:4px 12px}#photo,#stage{height:clamp(110px,17vh,200px)}#nm{top:-6px}#name{font-size:30px}}
 #look{display:none}
 body.look{overflow:hidden}body.look #show{position:fixed;inset:0;z-index:20;background:var(--bg);display:grid;grid-template:minmax(0,1fr) auto/minmax(0,1fr) 350px;height:100dvh}body.look #pic{grid-area:1/1}body.look #show #photo{height:100%;-webkit-mask-image:none;mask-image:none}body.look #nm{display:none}
-body.look #vw{grid-area:2/1;margin:0;max-width:none;padding-block:10px}body.look #vw :is([data-v=cut],#wv,#lookon){display:none}
+body.look #vw{grid-area:2/1;margin:0;max-width:none;padding-block:10px}body.look #vw :is([data-v=cut],#wv,#lookon,#lite){display:none}
 body.look #look{grid-area:1/2/3/3;display:flex;flex-direction:column;background:var(--deep);min-height:0}
 #lkh{padding:12px 16px 10px;display:grid;gap:10px;border-bottom:1px solid #a8475c}#lkh div{display:flex;gap:8px;align-items:center;justify-content:space-between}#lkh h2{font-size:18px;margin:0}#look button[aria-pressed=true]{background:var(--ink);color:var(--deep)}#look button{min-height:36px;padding:2px 12px;font-size:14px}#lkh .q button{flex:auto;padding:2px 8px;white-space:nowrap}
 #lkl{overflow-y:auto;padding:4px 16px 24px;overscroll-behavior:contain}#lkl fieldset{border:0;margin:14px 0 0;padding:0}#lkl legend{display:contents}
@@ -52,8 +52,8 @@ body.look #look{grid-area:1/2/3/3;display:flex;flex-direction:column;background:
 <div class="w"><header><h1>B♭クラリネット（ベーム式）</h1>
 <div class="row"><button id="demo">試し吹き</button><button id="tune">曲を聴く</button><select id="song" aria-label="曲を選ぶ"><option value="bee">熊蜂の飛行</option><option value="cap">カヴァッリーニ: カプリス 第 8 番</option><option value="moz">モーツァルト: K.581 第 2 楽章</option></select><button id="rhap">グリッサンドの見本</button><button id="midi">MIDI をつなぐ</button><button id="stop">音を止める</button></div></header>
 <div id="msg" role="status">鍵盤か PC キー（Z〜M、Q〜P）で鳴ります。←→ でオクターブ移動、鳴らしながらホイールか ↓ でベンド。</div></div>
-<div id="show"><div id="pic"><canvas id="photo" role="img" aria-label="クラリネット。演奏に合わせてキィが動く"></canvas><canvas id="stage" role="img" aria-label="管の断面と音孔、管内の圧力波" hidden></canvas><div id="nm"><span id="name">–</span><span id="real">実音</span></div></div>
-<div class="w row" id="vw"><button data-v="all" aria-pressed="true">全体</button><button data-v="left">左手のキィ</button><button data-v="right">右手のキィ</button><button data-v="side">トリルキィ</button><button data-v="back">裏側</button><button data-v="cut">断面図</button><button id="wv" aria-pressed="true">圧力波</button><button data-z="1.35" aria-label="拡大">＋</button><button data-z=".74" aria-label="縮小">−</button><button data-z="0">向きを戻す</button><button id="lookon">鑑賞モード</button></div>
+<div id="show"><div id="pic"><canvas id="photo" role="img" aria-label="クラリネット。演奏に合わせてキィが動く"></canvas><canvas id="flat" role="img" aria-label="クラリネット。演奏に合わせてキィが動く" hidden></canvas><canvas id="stage" role="img" aria-label="管の断面と音孔、管内の圧力波" hidden></canvas><div id="nm"><span id="name">–</span><span id="real">実音</span></div></div>
+<div class="w row" id="vw"><button data-v="all" aria-pressed="true">全体</button><button data-v="left">左手のキィ</button><button data-v="right">右手のキィ</button><button data-v="side">トリルキィ</button><button data-v="back">裏側</button><button data-v="cut">断面図</button><button id="wv" aria-pressed="true">圧力波</button><button data-z="1.35" aria-label="拡大">＋</button><button data-z=".74" aria-label="縮小">−</button><button data-z="0">向きを戻す</button><button id="lookon">鑑賞モード</button><button id="lite" aria-pressed="false" title="3D モデルから撮った画像で表示します。回転、拡大、鑑賞モードは使えません">軽量表示</button></div>
 <div id="look" role="region" aria-label="鑑賞モード"><div id="lkh"><div><h2>見せる部品</h2><button id="lkx">閉じる</button></div><div class="q"><button data-a="1">すべて表示</button><button data-a="0">すべて隠す</button><button data-a="fit">画面に合わせる</button></div><div class="q"><button id="tint" aria-pressed="false">ばねに色を付ける</button></div></div><div id="lkl"></div></div></div>
 <div class="w" id="body">
 <div><h2>口とまわりの筋肉</h2><canvas id="emb" role="img" aria-label="口の断面と口まわりの筋肉の働き"></canvas></div>
@@ -77,6 +77,7 @@ body.look #look{grid-area:1/2/3/3;display:flex;flex-direction:column;background:
 <label>マイクの位置<select id="o-mic"><option value="key">キィ側の正面</option><option value="bell">ベルの正面</option><option value="ear">吹いている本人の耳</option></select><small>孔ごとの音の届き方から計算</small></label>
 <label>管の内径<select id="o-bore"><option value="rcp">RC Prestige（現物の実測と推定）</option><option value="y250">YCL-250 実測</option><option value="poly">段付きボア（上位機種に多い形）</option></select></label>
 <label>基準ピッチ<select id="o-a4"><option>440</option><option>441</option><option selected>442</option><option>443</option></select></label>
+<label>音の途切れにくさ<select id="o-buf"><option value="auto">自動（PC に合わせる）</option><option value="0">反応を優先</option><option value="0.03">途切れにくさを優先</option><option value="0.06">さらに途切れにくく</option></select><small>途切れにくくするほど、鍵盤を押してから鳴るまでが遅くなる。次に音を出すときから変わる</small></label>
 <label>F♯/C♯ の小指<select id="o-lever"><option value="L">左手レバー</option><option value="R">右手キィ</option></select><small>同じ音孔が開くので音は変わりません</small></label>
 <label>E♭/B♭ の小指<select id="o-eb"><option value="R">右手キィ</option><option value="L">左手レバー</option></select><small>左手レバーを押すと、右手のキィも一緒に動きます</small></label>
 <label>スラーのつなぎ方<select id="o-help"><option value="1">口と息の調整で滑らかにつなぐ</option><option value="0">指だけでつなぐ（跳躍で裏返ることがある）</option></select></label>
@@ -91,6 +92,7 @@ body.look #look{grid-area:1/2/3/3;display:flex;flex-direction:column;background:
 <div><h3>非公式の作品です</h3><ul><li>個人が作った非公式の作品で、楽器やマウスピースのメーカーとは関係がなく、承認や協賛も受けていません。</li><li>本文に出てくるメーカー名と製品名は、寸法の出どころと形の目安を示すためのもので、各社の商標または登録商標です。</li><li>3D モデルの刻印と銘板は架空の図柄です。実物の楽器には付いていません。</li><li>音は計算で作った近似で、特定の製品の音を再現・保証するものではありません。</li></ul></div>
 <div><h3>出典とライセンス</h3><ul><li>レバーの形の参考にした写真: <a href="https://commons.wikimedia.org/wiki/File:Clarinet_buffet_crampon_rc_prestige.jpg">Clarinet buffet crampon rc prestige</a>（DrKssn、<a href="https://creativecommons.org/licenses/by-sa/3.0/deed.ja">CC BY-SA 3.0</a>）。写真そのものは載せていません</li><li>カヴァッリーニとモーツァルトの楽譜データ: <a href="https://www.mutopiaproject.org/">Mutopia Project</a>（パブリックドメイン）</li><li>「熊蜂の飛行」: 原曲はリムスキー＝コルサコフ（1908 年没）。強弱、息つぎ、舌の使い方はこのページで付けたもの</li><li>3D の表示: <a href="https://github.com/mrdoob/three.js/blob/r158/LICENSE">three.js</a>（MIT License、© 2010-2023 three.js authors）</li><li>書体: <a href="https://github.com/googlefonts/zen-kakugothic">Zen Kaku Gothic New</a>、<a href="https://github.com/notofonts/music">Noto Music</a>（SIL Open Font License 1.1）</li></ul></div>
 </div></div></section>
+<script type="application/json" id="shots">/*LITE*/</script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js"></script>
 <script id="engine">
 /*ENGINE*/
@@ -133,8 +135,8 @@ const SL = [
 const PRE = { '標準': {breath:3.8,stiff:.5,lip:.5,noise:.25,vibDepth:0,attack:.018,tong:1}, '弱く柔らかく': {breath:3,stiff:.4,lip:.5,noise:.35,vibDepth:0,attack:.04,tong:.8}, '強く明るく': {breath:5,stiff:.6,lip:.5,noise:.2,vibDepth:0,attack:.01,tong:1}, 'ジャズ風': {breath:3.6,stiff:.35,lip:.4,noise:.7,vibDepth:.55,vibRate:5.2,attack:.02,tong:1} };
 // 先端の開きは各社の公表値。長さは「中」「長め」などの表記しかなく、mm は推定
 const MP = { 'B45 に近い形': [1.195,18.5], '5RV に近い形': [1.065,16.5], '5RV ライヤーに近い形': [1.09,17.5], 'M30 に近い形': [1.15,20.5] };
-const OPT = ['bendBy','modBy','glis','cc','bore','a4','lever','eb','help','lig','mic'];
-const st = { bendBy:'mouth', modBy:'bite', glis:'0', cc:'auto', lig:'metal', mic:'key', bore:'rcp', a4:'442', lever:'L', eb:'R', help:'1' }; for (const s of SL) st[s[0]] = s[5];
+const OPT = ['bendBy','modBy','glis','cc','bore','a4','lever','eb','help','lig','mic','buf'];
+const st = { bendBy:'mouth', modBy:'bite', glis:'0', cc:'auto', lig:'metal', mic:'key', bore:'rcp', a4:'442', lever:'L', eb:'R', help:'1', buf:'auto' }; for (const s of SL) st[s[0]] = s[5];
 // 前の版で保存された設定は、管の内径と、B45 のままだったマウスピースだけ、新しい最初の設定へ 1 回だけ移す
 try { const o = JSON.parse(localStorage.getItem('vclarinet') || '{}'); if (!localStorage.getItem('vclarinet-v')) { if (o.bore === 'y250') delete o.bore; if (+o.tip === 1.195 && +o.len === 18.5) { delete o.tip; delete o.len; } localStorage.setItem('vclarinet-v', '2'); } Object.assign(st, o); } catch (e) {}
 const slid = q => SL.filter(s => (s[8] || 1) === q).map(([k,n,a,b,s,,,h]) => `<label for="s-${k}"><span>${n}<output id="v-${k}"></output></span><input type="range" id="s-${k}" min="${a}" max="${b}" step="${s}">${h ? `<small>${h}</small>` : ''}</label>`).join(''); $('ctl').innerHTML = slid(1); $('ctl2').innerHTML = slid(2);
@@ -143,9 +145,11 @@ const slid = q => SL.filter(s => (s[8] || 1) === q).map(([k,n,a,b,s,,,h]) => `<l
 $('o-mp').innerHTML = Object.keys(MP).map(k => `<option>${k}</option>`).join('') + '<option value="">自分で決める</option>';
 $('pre').innerHTML = Object.keys(PRE).map(k => `<button data-p="${k}">${k}</button>`).join('');
 
-let ctx, node, send = () => {}, wet, vol, ana, live = null, local = null, booting = null;
-async function boot() {
-  ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' }); ctx.resume();
+let ctx, node, send = () => {}, wet, vol, ana, live = null, local = null, booting = null, hint = 0;
+// 出力の前にためておく音の長さ (秒)。0 = 最小。描画に CPU を取られる PC では、少し多くためて音の途切れを防ぐ
+const bufOf = () => st.buf === 'auto' ? weakPC ? .02 : 0 : +st.buf;
+async function boot() { hint = bufOf();
+  ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: hint || 'interactive' }); ctx.resume();
   vol = ctx.createGain(); ana = ctx.createAnalyser(); ana.fftSize = 8192; ana.smoothingTimeConstant = .6; wet = ctx.createGain();
   const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -6; lim.ratio.value = 12; lim.attack.value = .002;
   const cv = ctx.createConvolver(), n = ctx.sampleRate * 1.6 | 0, ir = ctx.createBuffer(2, n, ctx.sampleRate);
@@ -167,7 +171,7 @@ registerProcessor('clarinet', P);` + handle + snap;
 }
 function handle(c, d) { if (d.p) { c.set(d.p); } if (d.on || d.off || d.reset) { c.free(); if (!d.off) c.ex = 1; } if ('cc' in d) c.cc = d.cc; if (d.seq) c.play(d.seq); if (d.on) c.noteOn(d.on, d.v, d.legato, d.slide); if (d.off) c.noteOff(); if ('bend' in d) c.bend = d.bend; if ('vo' in d) { c.voT = d.vo; c.vr = d.vr || 1e9; } if ('bite' in d) c.biteT = d.bite; if (d.reset) { c.noteOff(); c.reset(); } }
 function snap(c) { return { w: Array.from(c.profile(new Float32Array(160))), g: c.H.map(h => h.m < 1 ? h.g * Math.cbrt(h.m) : h.g), m: c.mouth(), P: c.P, dp: c.P - c.pr, h: c.h * (1 - c.tongue) }; }
-const ready = () => { if (ctx && ctx.state !== 'running') ctx.resume(); return booting ||= boot(); };
+const ready = () => { if (booting && ctx && hint !== bufOf()) { ctx.close(); ctx = node = vol = ana = wet = live = local = booting = null; send = () => {}; } if (ctx && ctx.state !== 'running') ctx.resume(); return booting ||= boot(); };
 function push() {
   try { localStorage.setItem('vclarinet', JSON.stringify(st)); } catch (e) {}
   if (!vol) return; const p = {}; for (const s of SL) if (!['room'].includes(s[0]) && s[0] !== 'vol') p[s[0]] = +st[s[0]];
@@ -191,7 +195,7 @@ const take = t => { let d; try { d = JSON.parse(t.slice(t.indexOf('{'), t.lastIn
   const n = Object.keys(q).length; if (!n) { $('cps').textContent = '設定を読み取れませんでした。「今の設定をコピー」で写した文字を、そのまま全部貼り付けてください。'; return; }
   allOff(); Object.assign(st, q); show(); push(); keyboard(); label(); $('paste').value = ''; $('cps').textContent = n === SL.length + OPT.length ? '貼り付けた設定に変えました。' : `貼り付けた文字にあった ${n} 項目だけを変えました。`; };
 $('apply').onclick = () => take($('paste').value); $('paste').onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') take(e.target.value); };
-for (const k of OPT) $('o-' + k).addEventListener('change', e => { allOff(); st[k] = e.target.value; if (k === 'cc') setCC(null); if (k === 'bendBy' || k === 'modBy') send({ vo: 0, bite: 0 }); show(); push(); keyboard(); label(); });
+for (const k of OPT) $('o-' + k).addEventListener('change', e => { if (k === 'buf' && tuneOn) stopTune(); allOff(); st[k] = e.target.value; if (k === 'cc') setCC(null); if (k === 'bendBy' || k === 'modBy') send({ vo: 0, bite: 0 }); show(); push(); keyboard(); label(); });
 $('pre').addEventListener('click', e => { const k = e.target.dataset.p; if (k) { setCC(null); Object.assign(st, PRE[k]); show(); push(); } });
 
 // 単音楽器なので後着優先。押したままの音があれば戻る
@@ -474,14 +478,49 @@ function spec() {
   g.beginPath(); g.moveTo(0, H - 18); for (let x = 0; x < W; x += 1.5) { const a = 100 * 120 ** (x / W) / df, b = 100 * 120 ** ((x + 1.5) / W) / df; let v = -200; for (let i = Math.floor(a); i <= b; i++) v = Math.max(v, fd[i]); g.lineTo(x, H - 18 - Math.max(0, Math.min(1, (v + 100) / 80)) * (H - 24)); }
   g.lineTo(W, H - 18); g.fillStyle = '#8ff0df'; g.fill();
 }
-// 実写風の表示。WebGL や three.js が使えないときは断面図だけにする
-let v3 = null, mode = 'all', waveOn = true, free = false; // free = 誰も触っていない姿勢を見せる
-try { v3 = make3D($('photo')); } catch (e) { console.warn('3D 表示を使えません:', e.message); mode = 'cut'; $('photo').hidden = true; $('stage').hidden = false; for (const b of $('vw').children) b.hidden = true; }
-$('vw').onclick = e => { const b = e.target.closest('button'); if (!b || b.id === 'lookon') return; if (b.dataset.z) { if (mode !== 'cut') +b.dataset.z ? v3.zoom(+b.dataset.z) : (v3.resetRoll(), v3.setView(mode)); } else if (b.id === 'wv') { waveOn = !waveOn; b.setAttribute('aria-pressed', waveOn); } else { mode = b.dataset.v; $('show').className = mode === 'all' || mode === 'cut' ? '' : 'big'; for (const q of $('vw').querySelectorAll('[data-v]')) q.setAttribute('aria-pressed', q === b); $('photo').hidden = mode === 'cut'; $('stage').hidden = mode !== 'cut'; for (const q of $('vw').querySelectorAll('[data-z]')) q.hidden = mode === 'cut'; if (mode !== 'cut') { v3.resetRoll(); v3.setView(mode); } } touch = true; };
+// 軽量表示: 3D モデルを運指ごとに撮った画像 (src/lite.json、tools/lite.py で作る) を並べる。変わる所だけを 32 px のタイルで差し替えるので、3D の計算は要らない
+function makeLite(c) {
+  const D = JSON.parse($('shots').textContent), T = 32, CELL = 40, COLS = 48, got = {}, buf = document.createElement('canvas'), b = buf.getContext('2d'), g = c.getContext('2d'); let view = 'all', pressed = [], on = null, tiles = [], sig = '', amp = 3;
+  const img = async u => { const i = new Image(); i.src = u; await i.decode(); return i; };
+  const load = v => got[v] ||= (o => { Promise.all([img(D[v].base), img(D[v].atlas)]).then(([x, y]) => { Object.assign(o, { base: x, atlas: y, ok: true }); touch = true; }, e => console.warn('画像を読めません:', e)); D[v].map = D[v].map.replace(/(\D)(\d+)/g, (_, k, n) => k.repeat(n)); return o; })({});
+  // 画面 (w x h) を覆う大きさに、中心をそろえて置く
+  const place = (d, w, h) => { const k = Math.max(w / d.W, h / d.H); return [k, (d.W - w / k) / 2, (d.H - h / k) / 2]; };
+  const none = () => {}; load('all');
+  return { plain: false, tint: none, hide: none, fit: none, orbit: none, shift: none, twist: none, home: none, resetRoll: none, zoom: () => false, press(l) { pressed = l; }, setView(v) { view = v; load(v); },
+    pick(x, y, tol = 4) { const d = D[view], w = c.clientWidth, h = c.clientHeight, [k, sx, sy] = place(d, w, h), z = d.cw / d.W; if (!got[view].ok) return null;
+      for (let i = 0; i <= 8; i++) { const a = i * Math.PI / 4, t = i ? tol : 0, X = Math.floor((sx + (x + w / 2 + t * Math.cos(a)) / k) * z / d.S), Y = Math.floor(((sy + (y + h / 2 + t * Math.sin(a)) / k - d.H / 2) * z + d.ch / 2) / d.S), q = X >= 0 && X < d.gw && Y >= 0 ? d.map[Y * d.gw + X] : ' '; if (q && q !== ' ') { const [n, o] = d.names[q.charCodeAt(0) - 65].split(':'); return [n, +o]; } }
+      return null; },
+    // key: 運指の名前。null = 誰も触っていない姿勢
+    draw(G, f, k, w, showWave, key) { const d = D[view], im = got[view], dpr = Math.min(2, devicePixelRatio || 1), W = Math.round(c.clientWidth * dpr), H = Math.round(c.clientHeight * dpr); if (!im.ok || !W || !H) return false;
+      if (key === null) key = '-' + (pressed.length ? pressed.at(-1).map(q => q || 0).join(':') : ''); if (!d.pose[key]) key = '-';
+      else if (key[0] !== '-') { const far = p => { let e = 0; for (let i = 0; i < G.length; i++) e += Math.abs(G[i] - p.g[i]); return e; }; let m = far(d.pose[key]) - .5; if (m > 0) for (const [n, p] of Object.entries(d.pose)) if (n[0] !== '-' && far(p) < m) { m = far(p); key = n; } } // 指をずらす途中は、孔の開き方がいちばん近い運指
+      const wave = showWave && w, s = [view, key, W, H].join(); if (s === sig && !wave) return false; sig = wave ? '' : s;
+      if (on !== view) { on = view; buf.width = d.W; buf.height = d.H; b.drawImage(im.base, 0, 0); tiles = []; tiles.key = '-'; }
+      if (tiles.key !== key) { const nx = d.W / T, at = t => [d.at[t] % nx * T, Math.floor(d.at[t] / nx) * T]; for (const t of tiles) { const [x, y] = at(t); b.drawImage(im.base, x, y, T, T, x, y, T, T); } tiles = d.pose[key].t.slice(); tiles.key = key; for (const t of tiles) b.drawImage(im.atlas, t % COLS * CELL + 4, Math.floor(t / COLS) * CELL + 4, T, T, ...at(t), T, T); }
+      if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } const [z, sx, sy] = place(d, W, H); g.globalCompositeOperation = 'copy'; g.imageSmoothingQuality = 'high'; g.drawImage(buf, sx, sy, W / z, H / z, 0, 0, W, H); g.globalCompositeOperation = 'source-over';
+      if (wave) { let m = 0; for (const v of w) m = Math.max(m, Math.abs(v)); amp = Math.max(1.5, amp * .98, m); const N = w.length, A = d.axis, n = A.length - 1; g.globalCompositeOperation = 'lighter'; g.globalAlpha = .85; g.strokeStyle = '#86ffe6'; g.lineJoin = 'round'; g.lineWidth = 2.2 * A[n >> 1][2] * z; g.beginPath();
+        for (let i = 0; i < N; i++) { const p = i / (N - 1) * n, a = Math.min(n - 1, Math.floor(p)), q = p - a, l = j => A[a][j] + q * (A[a + 1][j] - A[a][j]); g.lineTo((l(0) - sx) * z, (l(1) - w[i] / amp * 34 * l(2) - sy) * z); } g.stroke(); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
+      return false; } };
+}
+// 実写風の表示。3D が重い環境では軽量表示にする。どちらも同じ名前の操作を持ち、v3 が今の表示を指す
+let v3 = null, gl3 = null, flat = null, lite = false, slow = 0, since3 = 0, mode = 'all', waveOn = true, free = false; // free = 誰も触っていない姿勢を見せる
+const pick3 = q => { try { if (q) localStorage.setItem('vclarinet-view', q); return localStorage.getItem('vclarinet-view'); } catch (e) { return null; } };
+// 3D 専用の部品を持たない PC か (ソフトウェア描画と、CPU 内蔵の GPU)
+const weak = () => { try { const c = document.createElement('canvas'), g = c.getContext('webgl2') || c.getContext('webgl'); if (!g) return true; const e = g.getExtension('WEBGL_debug_renderer_info'), n = String(g.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : g.RENDERER)); g.getExtension('WEBGL_lose_context')?.loseContext(); return /SwiftShader|Basic Render|llvmpipe|softpipe|software|Intel(?!.*\bArc\b)|Radeon(\(TM\))? ((RX )?Vega \d Graphics|Vega \d+ Graphics|\d+M( Graphics)?|Graphics)/i.test(n); } catch (e) { return false; } };
+function vis() { const cut = mode === 'cut'; $('photo').hidden = cut || lite; $('flat').hidden = cut || !lite; $('stage').hidden = !cut; for (const q of $('vw').querySelectorAll('[data-z]')) q.hidden = cut || lite; $('lookon').hidden = lite; $('lite').setAttribute('aria-pressed', lite); touch = true; }
+function setLite(on) {
+  if (!on && !gl3) try { gl3 = make3D($('photo')); } catch (e) { console.warn('3D 表示を使えません:', e.message); on = true; $('lite').hidden = true; }
+  if (on) flat ||= makeLite($('flat')); lite = on; v3 = on ? flat : gl3; v3.press([]); v3.setView(mode === 'cut' ? 'all' : mode); slow = 0; since3 = performance.now(); vis();
+}
+const weakPC = weak(); setLite(pick3() ? pick3() === '2d' : weakPC);
+$('lite').onclick = () => { const on = !lite; if (on || gl3) { setLite(on); pick3(on ? '2d' : '3d'); return; } say('3D モデルを組み立てています…'); setTimeout(() => { setLite(false); pick3('3d'); say(lite ? 'このブラウザでは 3D 表示を使えません。' : '3D 表示にしました。'); }, 60); };
+// 3D の描画が 1 枚 0.12 秒より遅い状態が続いたら、軽量表示へ移る (自分で 3D を選んだときは移らない)
+const watch = gap => { if (lite || mode === 'cut' || looking() || !document.hasFocus() || performance.now() - since3 < 4000 || pick3() === '3d') return; slow = gap > 120 ? slow + 1 : Math.max(0, slow - 2); if (slow >= 12) { setLite(true); say('3D 表示が重いので、軽量表示に切り替えました。「軽量表示」を押すと 3D に戻せます。'); } };
+$('vw').onclick = e => { const b = e.target.closest('button'); if (!b || b.id === 'lookon' || b.id === 'lite') return; if (b.dataset.z) { if (mode !== 'cut') +b.dataset.z ? v3.zoom(+b.dataset.z) : (v3.resetRoll(), v3.setView(mode)); } else if (b.id === 'wv') { waveOn = !waveOn; b.setAttribute('aria-pressed', waveOn); } else { mode = b.dataset.v; $('show').className = mode === 'all' || mode === 'cut' ? '' : 'big'; for (const q of $('vw').querySelectorAll('[data-v]')) q.setAttribute('aria-pressed', q === b); vis(); if (mode !== 'cut') { v3.resetRoll(); v3.setView(mode); } } touch = true; };
 // 3D の視点: 1 本指・左ドラッグ = 回転、右ドラッグ・Shift+ドラッグ・2 本指 = 移動、ホイール・ピンチ = 拡大縮小、2 本指のひねり = 画面の中で回す
-if (v3) { const c = $('photo'), pt = new Map(), down = new Map(), hold = () => { v3.press([...down.values()]); touch = true; }, mid = e => { const r = c.getBoundingClientRect(); return [e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2]; };
+for (const c of [$('photo'), $('flat')]) { const pt = new Map(), down = new Map(), hold = () => { v3.press([...down.values()]); touch = true; }, mid = e => { const r = c.getBoundingClientRect(); return [e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2]; };
   // キィの上で押すと、離すまでそのキィを押さえる (押さえたまま動かすと回転)
-  c.onpointerdown = e => { if (e.isPrimary) { pt.clear(); down.clear(); } /* 離したことが届かなかった指やボタンを残さない */ pt.set(e.pointerId, mid(e)); c.setPointerCapture(e.pointerId); c.style.cursor = 'grabbing'; const q = e.button === 0 && !e.shiftKey && v3.pick(...mid(e), e.pointerType === 'mouse' ? 4 : 10); if (q) { down.set(e.pointerId, q); if (!held.length) free = true; } hold(); };
+  c.onpointerdown = e => { if (e.isPrimary) { pt.clear(); down.clear(); } /* 離したことが届かなかった指やボタンを残さない */ pt.set(e.pointerId, mid(e)); c.setPointerCapture(e.pointerId); if (!lite) c.style.cursor = 'grabbing'; const q = e.button === 0 && !e.shiftKey && v3.pick(...mid(e), e.pointerType === 'mouse' ? 4 : 10); if (q) { down.set(e.pointerId, q); if (!held.length) free = true; } hold(); };
   c.onpointermove = e => { const a = pt.get(e.pointerId); if (!a) return; if (!e.buttons) { end(e); return; } const b = mid(e), dx = b[0] - a[0], dy = b[1] - a[1]; pt.set(e.pointerId, b); touch = true;
     if (pt.size === 1) { e.buttons & 6 || e.shiftKey ? v3.shift(dx, dy) : v3.orbit(dx, dy); return; }
     if (pt.size > 2) return; const o = [...pt].find(q => q[0] !== e.pointerId)[1], u = [a[0] - o[0], a[1] - o[1]], w = [b[0] - o[0], b[1] - o[1]], k = Math.hypot(...w) / Math.max(20, Math.hypot(...u));
@@ -507,15 +546,16 @@ if (v3) { const L = $('lkl'), MAIN = PARTS.slice(0, -1).flatMap(g => g[1].map(p 
 const OPEN0 = openHoles('');
 function photo() {
   const [f, ...k] = FING[cur].split(' '), on = held.length > 0, K = new Set(); if (on && free) { free = false; v3.press([]); } if (on) { if (f.includes('R')) K.add('R'); for (const q of k) K.add(q === 'Ab' ? 'Ab:' + st.lever : q === 'E' || q === 'Fs' ? q + ':L' : q === 'F' ? 'F:' + st.eb : q); }
-  touch = v3.draw(free ? HOLES.map(h => OPEN0.has(h[0]) ? 1 : 0) : live ? live.g : rest(), !free && (on || live) ? f : '', K, live && live.P > .05 ? live.w : null, waveOn && !looking());
+  touch = v3.draw(free ? HOLES.map(h => OPEN0.has(h[0]) ? 1 : 0) : live ? live.g : rest(), !free && (on || live) ? f : '', K, live && live.P > .05 ? live.w : null, waveOn && !looking(), free ? null : [f, ...k.map(q => q === 'Ab' ? 'Ab:' + st.lever : q === 'E' || q === 'Fs' ? q + ':L' : q === 'F' ? 'F:' + st.eb : q)].join(' '));
 }
 // 動きがある間だけ描く。操作のあと 1.5 秒、音や口が動いたあと 7 秒 (息の図が流れきるまで) で休む
 let awake = performance.now() + 3000, snap0 = ''; const wake = (ms = 1500) => { awake = Math.max(awake, performance.now() + ms); };
 for (const t of ['pointerdown', 'pointerup', 'pointercancel', 'click', 'input', 'change', 'keydown', 'keyup', 'wheel', 'resize', 'webglcontextrestored']) addEventListener(t, () => wake(), { capture: true, passive: true });
 document.addEventListener('visibilitychange', () => wake()); document.fonts?.addEventListener('loadingdone', () => wake());
-const loop = () => {
+let drew = 0;
+const loop = () => { const t0 = performance.now(); if (drew) watch(t0 - drew); drew = 0;
   const news = live !== dirty; if (news) { dirty = live; const { tc, ...m } = live.m, k = JSON.stringify([m, live.g], (_, v) => typeof v === 'number' ? Math.round(v * 100) / 100 : v); if (held.length || live.P > .01 || k !== snap0) wake(7000); snap0 = k; }
-  if (touch || performance.now() < awake && (!live || news)) { touch = false; mode === 'cut' ? draw() : photo(); if (news || !live) spec(); tipView(); mouthView(); airView(); }
+  if (touch || performance.now() < awake && (!live || news)) { touch = false; drew = t0; mode === 'cut' ? draw() : photo(); if (news || !live) spec(); tipView(); mouthView(); airView(); }
   requestAnimationFrame(loop); };
 show(); keyboard(); label(); loop(); { const s = $('kbs'); s.scrollLeft = (s.scrollWidth - s.clientWidth) * .3; }
 }
