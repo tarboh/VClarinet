@@ -346,7 +346,7 @@ $('demo').onclick = async () => {
   if (prev) off(prev);
 };
 // 描画
-const sc = $('stage'), sp = $('spec'); let amp = 3, dirty = 0;
+const sc = $('stage'), sp = $('spec'); let amp = 3, dirty = null;
 const fit = c => { const d = Math.min(2, devicePixelRatio || 1), w = c.clientWidth, h = c.clientHeight; if (c.width !== Math.round(w * d) || c.height !== Math.round(h * d)) { c.width = Math.round(w * d); c.height = Math.round(h * d); } const g = c.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h); return [g, w, h]; };
 const rest = () => { const o = openHoles(FING[cur]); return HOLES.map(h => o.has(h[0]) ? 1 : 0); };
 function draw() {
@@ -509,7 +509,14 @@ function photo() {
   const [f, ...k] = FING[cur].split(' '), on = held.length > 0, K = new Set(); if (on && free) { free = false; v3.press([]); } if (on) { if (f.includes('R')) K.add('R'); for (const q of k) K.add(q === 'Ab' ? 'Ab:' + st.lever : q === 'E' || q === 'Fs' ? q + ':L' : q === 'F' ? 'F:' + st.eb : q); }
   touch = v3.draw(free ? HOLES.map(h => OPEN0.has(h[0]) ? 1 : 0) : live ? live.g : rest(), !free && (on || live) ? f : '', K, live && live.P > .05 ? live.w : null, waveOn && !looking());
 }
-const loop = () => { if (!live || live !== dirty) { dirty = live; mode === 'cut' ? draw() : photo(); spec(); tipView(); mouthView(); airView(); } else if (touch) { touch = false; mode === 'cut' ? draw() : photo(); tipView(); mouthView(); airView(); } requestAnimationFrame(loop); };
+// 動きがある間だけ描く。操作のあと 1.5 秒、音や口が動いたあと 7 秒 (息の図が流れきるまで) で休む
+let awake = performance.now() + 3000, snap0 = ''; const wake = (ms = 1500) => { awake = Math.max(awake, performance.now() + ms); };
+for (const t of ['pointerdown', 'pointerup', 'pointercancel', 'click', 'input', 'change', 'keydown', 'keyup', 'wheel', 'resize', 'webglcontextrestored']) addEventListener(t, () => wake(), { capture: true, passive: true });
+document.addEventListener('visibilitychange', () => wake()); document.fonts?.addEventListener('loadingdone', () => wake());
+const loop = () => {
+  const news = live !== dirty; if (news) { dirty = live; const { tc, ...m } = live.m, k = JSON.stringify([m, live.g], (_, v) => typeof v === 'number' ? Math.round(v * 100) / 100 : v); if (held.length || live.P > .01 || k !== snap0) wake(7000); snap0 = k; }
+  if (touch || performance.now() < awake && (!live || news)) { touch = false; mode === 'cut' ? draw() : photo(); if (news || !live) spec(); tipView(); mouthView(); airView(); }
+  requestAnimationFrame(loop); };
 show(); keyboard(); label(); loop(); { const s = $('kbs'); s.scrollLeft = (s.scrollWidth - s.clientWidth) * .3; }
 }
 </script></body></html>

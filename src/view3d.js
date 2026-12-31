@@ -2,7 +2,7 @@
 function make3D(canvas) {
   const T = THREE, R3 = new T.WebGLRenderer({ canvas, antialias: true });
   R3.outputColorSpace = T.SRGBColorSpace; R3.toneMapping = T.ACESFilmicToneMapping; R3.toneMappingExposure = 1.05;
-  R3.shadowMap.enabled = true; R3.shadowMap.type = T.VSMShadowMap;
+  R3.shadowMap.enabled = true; R3.shadowMap.type = T.VSMShadowMap; R3.shadowMap.autoUpdate = false; // 影は draw() が必要なときだけ作り直す
   const scene = new T.Scene(), cam = new T.PerspectiveCamera(16, 3, 100, 12000), orb = new T.Group(), inst = new T.Group(), roll = new T.Group();
   scene.add(orb); orb.add(inst); inst.add(roll);
 
@@ -12,7 +12,7 @@ function make3D(canvas) {
     panel(90, 13, 0, 40, 22, 0xfff6ea, 9); panel(80, 5, 0, 8, 48, 0xffffff, 2.2); panel(90, 8, 0, -38, 24, 0xffd9d2, 1.6); panel(16, 60, -46, 8, 10, 0xeaf2ff, 3); panel(16, 60, 46, 8, 10, 0xfff0e0, 3); panel(90, 30, 0, 20, -45, 0x8c2a40, .8);
     const pm = new T.PMREMGenerator(R3); scene.environment = pm.fromScene(s, .015).texture; }
   const sun = new T.DirectionalLight(0xfff4e6, 2.6); sun.position.set(230, 430, 760); sun.target.position.set(335, 0, 0); sun.castShadow = true;
-  Object.assign(sun.shadow.camera, { left: -520, right: 520, top: 330, bottom: -330, near: 100, far: 1900 }); sun.shadow.mapSize.set(4096, 2048); sun.shadow.radius = 9; sun.shadow.blurSamples = 25; sun.shadow.bias = -.0006; sun.shadow.normalBias = .4;
+  Object.assign(sun.shadow.camera, { left: -520, right: 520, top: 330, bottom: -330, near: 100, far: 1900 }); sun.shadow.mapSize.set(2048, 1024); sun.shadow.radius = 4.5; sun.shadow.blurSamples = 13; sun.shadow.bias = -.0006; sun.shadow.normalBias = .4;
   scene.add(sun, sun.target, new T.HemisphereLight(0xffece6, 0x5a1a2a, .9));
 
   // 手描きのテクスチャ: 木目と布
@@ -646,7 +646,8 @@ const fs = { 23: [[261.6, 4.5, 2.7], [265.5, 4.6, 2.4], [271, 4.8, 1.2], [276.6,
   const ACT = { ring1: { c: [16, 19], f: '1' }, thumb: { c: [18, 19], f: 'T' }, ring2: { c: [14, 15] }, rings: { c: [9, 15] }, kG: { o: [21, 20] }, kFs: { o: [20] }, reg: { o: [24] }, kCs: { o: [13] }, kB: { o: [10] }, tr1: { o: [23] }, tr2: { o: [22] }, tr3: { o: [17] }, tr4: { o: [12] }, trE: { o: [7] },
     rEb: { c: [3] }, rFs: { o: [4] }, rD: { c: [1, 3] }, rE: { o: [2], c: [3] }, lEb: { c: [3], k: 'F:L' }, lD: { c: [1, 3] }, lE: { o: [2], c: [3] }, lFs: { o: [4], k: 'Ab:L' } };
   const glowS = new T.MeshStandardMaterial({ color: 0x12c9a6, emissive: 0x0fae90, emissiveIntensity: .75, roughness: .5, side: T.DoubleSide });
-  const hIx = Object.fromEntries(HOLES.map((h, i) => [h[0], i])), ray = new T.Raycaster(); let pressed = [], soft = false, pg = null;
+  const hIx = Object.fromEntries(HOLES.map((h, i) => [h[0], i])), ray = new T.Raycaster(); let pressed = [], soft = false, pg = null, stale = true, pose0 = '', view0 = '', waved = false;
+  canvas.addEventListener('webglcontextrestored', () => { stale = true; });
   return {
     // 画面の点 (キャンバスの中心からのピクセル) にあるキィ。[名前, 指でふさぐ孔] か null。輪の中の孔を押したときも、その輪のキィとみなす
     pick(x, y, tol = 4) { const W = canvas.clientWidth, h = canvas.clientHeight, shown = new Set(), L = meshes.filter(o => { if (!o.visible) return false; const u = o.userData; if (o.material === wood && (u.p === 'up' || u.p === 'low')) { shown.add(u.p); return false; } return true; }); scene.updateMatrixWorld(true); const inv = roll.matrixWorld.clone().invert(), lr = new T.Ray();
@@ -658,7 +659,7 @@ const fs = { 23: [[261.6, 4.5, 2.7], [265.5, 4.6, 2.4], [271, 4.8, 1.2], [276.6,
         if (k === 'up' || k === 'low') for (const [id, n] of [[16, 'ring1'], [14, 'ring2'], [18, 'thumb'], [8, 'rings'], [6, 'rings'], [5, 'rings']]) if (Math.hypot(p.x - B[id][1], p.y) < B[id][2] + 1.5 && (id === 18 ? p.z < 0 : p.z > 0) && meshes.some(o => o.visible && o.userData.p === n)) return [n, id]; }
       return null; },
     // ばねに色を付ける
-    tint(on) { const m = on ? glowS : steel; for (const s of springs) { s.m.material = m; if (s.tip) s.tip.material = m; } },
+    tint(on) { stale = true; const m = on ? glowS : steel; for (const s of springs) { s.m.material = m; if (s.tip) s.tip.material = m; } },
     plain: false, // true = 開いた孔の色の印を出さない
     press(l) { pressed = l; soft = true; },
     // 引数の dx, dy は画面のピクセル。zoom の x, y はキャンバスの中心からの位置 (そこを中心に拡大する)。倍率が変わらなければ false
@@ -666,7 +667,7 @@ const fs = { 23: [[261.6, 4.5, 2.7], [265.5, 4.6, 2.4], [271, 4.8, 1.2], [276.6,
     zoom(k, x = 0, y = 0) { const w0 = VIEW[view][2], m = Math.max(.8, Math.min(w0 / 14, mag * k)), r = m / mag; if (Math.abs(r - 1) < 1e-4) return false; shift(x * (1 / r - 1), y * (1 / r - 1)); mag = m; return true; },
     home() { back = true; },
     // 隠す部品と種類の名前の集まり
-    hide(off) { const on = p => !off.has(p); for (const o of meshes) { const u = o.userData; o.visible = u.v && on(u.t) && (Array.isArray(u.p) ? u.p.some(on) : on(u.p)); } },
+    hide(off) { stale = true; const on = p => !off.has(p); for (const o of meshes) { const u = o.userData; o.visible = u.v && on(u.t) && (Array.isArray(u.p) ? u.p.some(on) : on(u.p)); } },
     get names() { const n = {}; for (const o of meshes) for (const p of [].concat(o.userData.p, o.userData.t || [])) n[p] = (n[p] || 0) + 1; return n; },
     // 見えている部品が画面に収まるように、いまの向きのまま寄る
     fit() { scene.updateMatrixWorld(true); const inv = orb.matrixWorld.clone().invert(), P = [], b = new T.Box3(); for (const o of meshes) if (o.visible) { const { min: a, max: c } = o.geometry.boundingBox; for (let i = 0; i < 8; i++) { const p = V(i & 1 ? c.x : a.x, i & 2 ? c.y : a.y, i & 4 ? c.z : a.z).applyMatrix4(o.matrixWorld).applyMatrix4(inv); P.push(p); b.expandByPoint(p); } } if (!P.length) return;
@@ -703,6 +704,9 @@ const fs = { 23: [[261.6, 4.5, 2.7], [265.5, 4.6, 2.4], [271, 4.8, 1.2], [276.6,
       springs.forEach(bend);
       wave.visible = !!(showWave && w);
       if (wave.visible) { let m = 0; for (const v of w) m = Math.max(m, Math.abs(v)); amp = Math.max(1.5, amp * .98, m); const y = i => w[i] / amp * 34; for (let i = 0; i < N; i++) { const x = i / (N - 1) * 674.6, a = y(Math.max(0, i - 1)), b = y(Math.min(N - 1, i + 1)), t = 1.1 * Math.hypot(1, (b - a) / (2 * 674.6 / N)), v = y(i); wp.set([x, v + t, 0, x, v - t, 0], i * 6); } wg.attributes.position.needsUpdate = true; }
-      R3.render(scene, cam); return move;
+      // 姿勢が前と同じなら影はそのまま使い、視点も光の帯も同じなら描かない (画面には前の絵が残る)
+      const n5 = v => v.toFixed(5), pose = [...Array.from(G, v => v.toFixed(3)), ...rings.map(q => n5(q[0].at || 0)), ...levers.map(q => n5(q[0].at || 0)), ...[...inst.position, inst.rotation.z, rx, ...orb.position, ...orb.quaternion.toArray(), drape.position.z, drape.scale.x].map(n5)].join(), vw = [s, this.plain, ...cam.position.toArray().map(n5), n5(cam.fov)].join();
+      if (stale || pose !== pose0) R3.shadowMap.needsUpdate = true; else if (vw === view0 && !wave.visible && !waved) return move;
+      stale = false; pose0 = pose; view0 = vw; waved = wave.visible; R3.render(scene, cam); return move;
     } };
 }
