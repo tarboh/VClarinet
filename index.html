@@ -1272,12 +1272,12 @@ const fs = { 23: [[261.6, 4.5, 2.7], [265.5, 4.6, 2.4], [271, 4.8, 1.2], [276.6,
 const $ = i => document.getElementById(i), NN = ['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'], nm = m => NN[m % 12] + (Math.floor(m / 12) - 1);
 let TR = 2; // 実音 + 2 (A管は 3) = 記譜。内部の運指番号だけ記譜で持ち、画面・鍵盤・MIDI の音名はすべて実音
 const SL = [
- ['breath','息の圧力',1.5,6,.05,3.8,v=>v.toFixed(2)+' kPa','弱すぎると鳴らず、強いほど明るい'],
- ['stiff','リードの硬さ',0,1,.01,.5,v=>(2+v*2.5).toFixed(1)+' 番相当','硬いほど強い息が必要（番手は目安）'],
+ ['breath','息の圧力',1.5,6,.05,4,v=>v.toFixed(2)+' kPa','弱すぎると鳴らず、強いほど明るい'],
+ ['stiff','リードの硬さ',0,1,.01,.59,v=>(2+v*2.5).toFixed(1)+' 番相当','硬いほど強い息が必要（番手は目安）'],
  ['lip','噛む強さ',0,1,.01,.5,v=>Math.round(v*100)+'%','リードの開きと共鳴が変わる'],
- ['noise','息の雑音',0,1,.01,.25,v=>Math.round(v*100)+'%',''],
- ['vibDepth','ビブラートの深さ',0,1,.01,0,v=>Math.round(v*100)+'%','顎と息を揺らす'],
- ['vibRate','ビブラートの速さ',3,8,.1,5,v=>v.toFixed(1)+' Hz',''],
+ ['noise','息の雑音',0,1,.01,.1,v=>Math.round(v*100)+'%',''],
+ ['vibDepth','ビブラートの深さ',0,1,.01,.03,v=>Math.round(v*100)+'%','顎と息を揺らす'],
+ ['vibRate','ビブラートの速さ',3,8,.1,4.6,v=>v.toFixed(1)+' Hz',''],
  ['attack','息の立ち上がり',.005,.15,.001,.018,v=>Math.round(v*1000)+' ms','舌でためなかった分の息が強まるまで'],
  ['tong','舌でためる息',0,1,.01,1,v=>Math.round(v*100)+'%','舌先でリードを止め、息をためてから離す。0% は舌を使わず息だけで始める'],
  ['tCut','舌で区切る長さ',.008,.12,.001,.015,v=>Math.round(v*1000)+' ms','「舌で区切る」で、舌先がリードに触れている時間。その間に指を変える。長いほど、音の間がはっきり空く'],
@@ -1291,22 +1291,22 @@ const SL = [
  ['finger','指の速さ',.002,.04,.001,.006,v=>Math.round(v*1000)+' ms','速くそろえるほど、スラーが切れずにつながる'],
  ['ccMax','CC 最大のときの息',3,6,.05,5.5,v=>v.toFixed(2)+' kPa','CC が 127 のときの圧力。0 なら無音'],
  ['vel','鍵盤の強弱の効き',0,1,.01,.5,v=>Math.round(v*100)+'%',''],
- ['corr','音程の補正',0,1,.01,1,v=>Math.round(v*100)+'%','音ごとの狂いを直す、決まった量の調整。0% は計算した管そのものの音程。ベンドには使っていない'],
+ ['corr','音程の補正',0,1,.01,.85,v=>Math.round(v*100)+'%','音ごとの狂いを直す、決まった量の調整。0% は計算した管そのものの音程。ベンドには使っていない'],
  ['tone','音の明るさ',1200,9000,100,3000,v=>(v/1000).toFixed(1)+' kHz','聴く側の高域の通り具合'],
  ['tip','先端の開き',1,1.4,.005,1.09,v=>v.toFixed(3)+' mm','広いほど強い息を受けとめ、音量の幅が出る',2],
  ['len','フェイシングの長さ',16,21,.1,17.5,v=>v.toFixed(1)+' mm','リードがカーブに巻き付く長さ',2],
  ['baffle','バッフル',-1,1,.05,0,v=>v<-.3?'くぼみ '+Math.round(-v*100)+'%':v>.3?'高め '+Math.round(v*100)+'%':'標準','先端のすぐ奥の天井。高いほど狭い',2],
  ['tight','リガチャーの締め',0,1,.01,.6,v=>Math.round(v*100)+'%','',2],
- ['dist','マイクの距離',.05,5,.05,1,v=>v<1?Math.round(v*100)+' cm':v.toFixed(1)+' m','近いと特定の孔の音が目立ち、遠いと部屋の響きが増える',2],
- ['room','部屋の響き',0,1,.01,.3,v=>Math.round(v*100)+'%',''],
+ ['dist','マイクの距離',.05,5,.05,3.8,v=>v<1?Math.round(v*100)+' cm':v.toFixed(1)+' m','近いと特定の孔の音が目立ち、遠いと部屋の響きが増える',2],
+ ['room','部屋の響き',0,1,.01,.56,v=>Math.round(v*100)+'%',''],
  ['vol','音量',0,1,.01,.7,v=>Math.round(v*100)+'%','']];
-const PRE = { '標準': {breath:3.8,stiff:.5,lip:.5,noise:.25,vibDepth:0,attack:.018,tong:1}, '弱く柔らかく': {breath:3,stiff:.4,lip:.5,noise:.35,vibDepth:0,attack:.04,tong:.8}, '強く明るく': {breath:5,stiff:.6,lip:.5,noise:.2,vibDepth:0,attack:.01,tong:1}, 'ジャズ風': {breath:3.6,stiff:.35,lip:.4,noise:.7,vibDepth:.55,vibRate:5.2,attack:.02,tong:1} };
+const PRE = { '標準': {breath:4,stiff:.59,lip:.5,noise:.1,vibDepth:.03,vibRate:4.6,attack:.018,tong:1}, '弱く柔らかく': {breath:3,stiff:.4,lip:.5,noise:.35,vibDepth:0,attack:.04,tong:.8}, '強く明るく': {breath:5,stiff:.6,lip:.5,noise:.2,vibDepth:0,attack:.01,tong:1}, 'ジャズ風': {breath:3.6,stiff:.35,lip:.4,noise:.7,vibDepth:.55,vibRate:5.2,attack:.02,tong:1} };
 // 先端の開きは各社の公表値。長さは「中」「長め」などの表記しかなく、mm は推定
 const MP = { 'B45 に近い形': [1.195,18.5], '5RV に近い形': [1.065,16.5], '5RV ライヤーに近い形': [1.09,17.5], 'M30 に近い形': [1.15,20.5] };
 const OPT = ['tube','bendBy','modBy','glis','ctl','ks','ped','art','cc','bore','a4','lever','eb','help','lig','mic','buf'];
 const st = { tube:'Bb', bendBy:'mouth', modBy:'bite', glis:'0', ctl:'keys', ks:'latch', ped:'off', art:'32', cc:'auto', lig:'metal', mic:'key', bore:'rcp', a4:'442', lever:'L', eb:'R', help:'1', buf:'auto' }; for (const s of SL) st[s[0]] = s[5];
 // 前の版で保存された設定は、管の内径と、B45 のままだったマウスピースだけ、新しい最初の設定へ 1 回だけ移す
-try { const o = JSON.parse(localStorage.getItem('vclarinet') || '{}'); if (!localStorage.getItem('vclarinet-v')) { if (o.bore === 'y250') delete o.bore; if (+o.tip === 1.195 && +o.len === 18.5) { delete o.tip; delete o.len; } localStorage.setItem('vclarinet-v', '2'); } if (!('tSoft' in o) && o.tCut === .02) delete o.tCut; Object.assign(st, o); } catch (e) {}
+try { const o = JSON.parse(localStorage.getItem('vclarinet') || '{}'); if (!localStorage.getItem('vclarinet-v')) { if (o.bore === 'y250') delete o.bore; if (+o.tip === 1.195 && +o.len === 18.5) { delete o.tip; delete o.len; } localStorage.setItem('vclarinet-v', '2'); } if (localStorage.getItem('vclarinet-v') !== '3') { const old = { breath:3.8, stiff:.5, noise:.25, vibDepth:0, vibRate:5, corr:1, dist:1, room:.3 }; if (Object.keys(old).every(k => +o[k] === old[k])) for (const k in old) delete o[k]; localStorage.setItem('vclarinet-v', '3'); } /* つまみが前の最初の値のままなら、新しい最初の値にする */ if (!('tSoft' in o) && o.tCut === .02) delete o.tCut; Object.assign(st, o); } catch (e) {}
 const slid = q => SL.filter(s => (s[8] || 1) === q).map(([k,n,a,b,s,,,h]) => `<label for="s-${k}"><span>${n}<output id="v-${k}"></output></span><input type="range" id="s-${k}" min="${a}" max="${b}" step="${s}">${h ? `<small>${h}</small>` : ''}</label>`).join(''); $('ctl').innerHTML = slid(1); $('ctl2').innerHTML = slid(2);
 { const nmd = { 1:'モジュレーション', 2:'ブレス', 4:'フット', 7:'ボリューム', 11:'エクスプレッション', 74:'明るさ' }, op = n => `<option value="${n}">CC${n}${nmd[n] ? ' ' + nmd[n] : ''}</option>`;
   $('o-cc').innerHTML = '<option value="auto">CC2 と CC11</option>' + Object.keys(nmd).map(op).join('') + '<option value="off">使わない</option><optgroup label="そのほか">' + [...Array(120).keys()].filter(n => !(n in nmd)).map(op).join('') + '</optgroup>'; }

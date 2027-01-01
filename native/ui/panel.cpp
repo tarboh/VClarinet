@@ -12,7 +12,7 @@ std::string fmt(const char* f, double v) { char b[256]; std::snprintf(b, sizeof 
 bool black(int m) { const int k = m % 12; return k == 1 || k == 3 || k == 6 || k == 8 || k == 10; }
 constexpr int NHOLE = 24; bool fingerHole(int id) { return id == 18 || id == 16 || id == 14 || id == 11 || id == 8 || id == 6 || id == 5; }
 struct Preset { const char* name; std::vector<std::pair<int, double>> v; };
-const std::vector<Preset> PRE = {{"標準", {{p_breath, 3.8}, {p_stiff, .5}, {p_lip, .5}, {p_noise, .25}, {p_vibDepth, 0}, {p_attack, .018}, {p_tong, 1}}}, {"弱く柔らかく", {{p_breath, 3}, {p_stiff, .4}, {p_lip, .5}, {p_noise, .35}, {p_vibDepth, 0}, {p_attack, .04}, {p_tong, .8}}},
+const std::vector<Preset> PRE = {{"標準", {{p_breath, 4}, {p_stiff, .59}, {p_lip, .5}, {p_noise, .1}, {p_vibDepth, .03}, {p_vibRate, 4.6}, {p_attack, .018}, {p_tong, 1}}}, {"弱く柔らかく", {{p_breath, 3}, {p_stiff, .4}, {p_lip, .5}, {p_noise, .35}, {p_vibDepth, 0}, {p_attack, .04}, {p_tong, .8}}},
   {"強く明るく", {{p_breath, 5}, {p_stiff, .6}, {p_lip, .5}, {p_noise, .2}, {p_vibDepth, 0}, {p_attack, .01}, {p_tong, 1}}}, {"ジャズ風", {{p_breath, 3.6}, {p_stiff, .35}, {p_lip, .4}, {p_noise, .7}, {p_vibDepth, .55}, {p_vibRate, 5.2}, {p_attack, .02}, {p_tong, 1}}}};
 struct Piece { const char* name; double tip, len; }; const Piece MP[] = {{"B45 に近い形", 1.195, 18.5}, {"5RV に近い形", 1.065, 16.5}, {"5RV ライヤーに近い形", 1.09, 17.5}, {"M30 に近い形", 1.15, 20.5}};
 std::vector<std::string> options(int i) { std::vector<std::string> o; for (int k = 0; k <= (int)PARAMS[i].hi; k++) o.push_back(paramShow(i, k)); return o; }
