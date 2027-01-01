@@ -112,6 +112,7 @@ inline bool paramParse(int i, const std::string& t, double& x) {
   const auto& s = PARAMS[i]; if (!s.vals) { char* e; x = std::strtod(t.c_str(), &e); return e != t.c_str() && std::isfinite(x); }
   for (int k = 0; k <= (int)s.hi; k++) if (paramText(i, k) == t) { x = k; return true; } return false;
 }
+inline uint32_t paramId(int i) { uint32_t h = 2166136261u; for (const char* p = PARAMS[i].key; *p; p++) h = (h ^ (uint8_t)*p) * 16777619u; return (h & 0x3fffffffu) | 0x40000000u; } // DAW の曲に残る番号。名前から作るので、設定が増えても変わらない
 inline int paramIndex(const std::string& k) { for (int i = 0; i < NPARAM; i++) if (k == PARAMS[i].key) return i; return -1; }
 // 画面と DAW に見せる文字
 inline std::string paramShow(int i, double x) {
