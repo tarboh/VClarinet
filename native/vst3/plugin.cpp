@@ -34,7 +34,7 @@ namespace {
 const FUID CID(0x5B1E7C42, 0x9A3D4F06, 0xB2C81D57, 0xE46F0A93);
 
 constexpr ParamID MIDI0 = 1000; constexpr int NMIDI = 130; // CC 0-127, 128 = アフタータッチ, 129 = ピッチベンド
-ParamID idOf(int i) { uint32 h = 2166136261u; for (const char* p = vcl::PARAMS[i].key; *p; p++) h = (h ^ (uint8)*p) * 16777619u; return (h & 0x3fffffffu) | 0x40000000u; } // 名前から作るので、設定が増えても変わらない
+ParamID idOf(int i) { return vcl::paramId(i); }
 int indexOf(ParamID id) { for (int i = 0; i < vcl::NPARAM; i++) if (idOf(i) == id) return i; return -1; }
 double plainOf(int i, double n) { const auto& s = vcl::PARAMS[i]; const double x = s.lo + (s.hi - s.lo) * std::max(0., std::min(1., n)); return s.vals ? std::floor(x + .5) : x; }
 double normOf(int i, double x) { const auto& s = vcl::PARAMS[i]; return std::max(0., std::min(1., (x - s.lo) / (s.hi - s.lo))); }

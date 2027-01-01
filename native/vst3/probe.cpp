@@ -16,6 +16,7 @@
 #include <thread>
 #include <atomic>
 #include <vector>
+#include "../ref.h"
 #include "pluginterfaces/base/ibstream.h"
 #include "pluginterfaces/base/ipluginbase.h"
 #include "pluginterfaces/gui/iplugview.h"
@@ -58,7 +59,7 @@ IPlugView* timed = nullptr; void CALLBACK closeNow(HWND, UINT, UINT_PTR id, DWOR
 double cpu() { FILETIME a, b, k, u; GetProcessTimes(GetCurrentProcess(), &a, &b, &k, &u); auto f = [](FILETIME t) { return (double(t.dwHighDateTime) * 4294967296. + t.dwLowDateTime) * 1e-7; }; return f(k) + f(u); }
 
 int main(int argc, char** argv) {
-  if (argc < 2) return 2; SetConsoleOutputCP(CP_UTF8); HMODULE dll = LoadLibraryA(argv[1]); check(dll != nullptr, "DLL を読み込める"); if (!dll) return 1;
+  if (argc < 2) return 2; if (argc > 2 && !std::strcmp(argv[1], "--ref")) { vcl::refSave(argv[2], vcl::refPlay()); return 0; } SetConsoleOutputCP(CP_UTF8); HMODULE dll = LoadLibraryA(argv[1]); check(dll != nullptr, "DLL を読み込める"); if (!dll) return 1;
   if (auto f = (bool (*)())GetProcAddress(dll, "InitDll")) f(); auto get = (IPluginFactory * (PLUGIN_API*)()) GetProcAddress(dll, "GetPluginFactory"); Host h; const bool ok = get && h.open(get()); check(ok, "部品を作れる"); if (!ok) return 1;
   if (argc > 3 && !std::strcmp(argv[2], "--view")) {
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2); OleInitialize(nullptr); IPlugView* v = h.e->createView(ViewType::kEditor); ViewRect r; if (argc > 5) { IPlugViewContentScaleSupport* k = nullptr; if (v->queryInterface(IPlugViewContentScaleSupport::iid, (void**)&k) == kResultOk) { k->setContentScaleFactor((float)atof(argv[5])); k->release(); } } v->getSize(&r); WNDCLASSW wc{}; wc.lpfnWndProc = DefWindowProcW; wc.lpszClassName = L"probe"; wc.hInstance = GetModuleHandleW(nullptr); RegisterClassW(&wc);

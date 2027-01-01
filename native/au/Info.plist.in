@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleDevelopmentRegion</key><string>ja</string>
+  <key>CFBundleExecutable</key><string>VClarinet</string>
+  <key>CFBundleIdentifier</key><string>io.github.tarboh.vclarinet.au</string>
+  <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+  <key>CFBundleName</key><string>VClarinet</string>
+  <key>CFBundlePackageType</key><string>BNDL</string>
+  <key>CFBundleVersion</key><string>@PROJECT_VERSION@</string>
+  <key>CFBundleShortVersionString</key><string>@PROJECT_VERSION@</string>
+  <key>NSHumanReadableCopyright</key><string>Copyright (c) 2026 tarboh (MIT License)</string>
+  <key>LSMinimumSystemVersion</key><string>11.0</string>
+  <key>NSHighResolutionCapable</key><true/>
+  <key>AudioComponents</key>
+  <array>
+    <dict>
+      <key>type</key><string>aumu</string>
+      <key>subtype</key><string>VClr</string>
+      <key>manufacturer</key><string>Trbh</string>
+      <key>name</key><string>tarboh: VClarinet</string>
+      <key>description</key><string>VClarinet</string>
+      <key>version</key><integer>@VCL_VNUM@</integer>
+      <key>factoryFunction</key><string>VClarinetAUFactory</string>
+      <key>sandboxSafe</key><true/>
+      <key>tags</key><array><string>Synthesizer</string></array>
+    </dict>
+  </array>
+</dict>
+</plist>

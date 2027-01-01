@@ -1,15 +1,37 @@
-# VClarinet のプラグイン (今は Windows の VST3)
-#   cmake -S . -B build -A x64
-#   cmake --build build --config Release
-# できるもの: build/VClarinet.vst3 (フォルダごと VST3 の置き場へ)。使う部品は Windows に最初から入っているものだけ
+# VClarinet のプラグイン (Windows の VST3 と、Mac の Audio Unit)
+#   Windows: cmake -S . -B build -A x64
+#            cmake --build build --config Release        → build/VClarinet.vst3
+#   Mac:     cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+#            cmake --build build                         → build/VClarinet.component
+# できたものはフォルダごとプラグインの置き場へ。使う部品は OS に最初から入っているものだけ
 cmake_minimum_required(VERSION 3.21)
-project(VClarinet VERSION 0.2.0 LANGUAGES CXX RC)
+set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "")
+set(CMAKE_OSX_DEPLOYMENT_TARGET 11.0 CACHE STRING "")
+project(VClarinet VERSION 0.2.0 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>") # 追加の部品を入れなくても動くように、C++ の部品を中に含める
-if(NOT WIN32)
-  message(FATAL_ERROR "今のところ Windows だけに対応しています")
+if(APPLE)
+  enable_language(OBJCXX)
+  math(EXPR VCL_VNUM "(${PROJECT_VERSION_MAJOR} << 16) | (${PROJECT_VERSION_MINOR} << 8) | ${PROJECT_VERSION_PATCH}")
+  file(GLOB ASSETS CONFIGURE_DEPENDS native/assets/*)
+  add_library(vclarinet_au MODULE native/au/plugin.mm native/au/view.mm native/ui/panel.cpp ${ASSETS} LICENSE)
+  set_source_files_properties(${ASSETS} LICENSE PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
+  target_compile_definitions(vclarinet_au PRIVATE VCL_V1=${PROJECT_VERSION_MAJOR} VCL_V2=${PROJECT_VERSION_MINOR} VCL_V3=${PROJECT_VERSION_PATCH})
+  target_compile_options(vclarinet_au PRIVATE -Wall -fvisibility=hidden $<$<COMPILE_LANGUAGE:OBJCXX>:-fobjc-arc>)
+  target_link_libraries(vclarinet_au PRIVATE "-framework Cocoa" "-framework AudioToolbox" "-framework CoreText" "-framework ImageIO")
+  configure_file(native/au/Info.plist.in "${CMAKE_BINARY_DIR}/Info.plist" @ONLY)
+  set_target_properties(vclarinet_au PROPERTIES BUNDLE TRUE BUNDLE_EXTENSION component OUTPUT_NAME VClarinet MACOSX_BUNDLE_INFO_PLIST "${CMAKE_BINARY_DIR}/Info.plist" LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
+  add_custom_command(TARGET vclarinet_au POST_BUILD COMMAND codesign --force --sign - "$<TARGET_BUNDLE_DIR:vclarinet_au>") # 仮の署名 (Apple silicon で動かすのに要る)
+  add_executable(auprobe native/au/probe.mm)
+  target_compile_options(auprobe PRIVATE -Wall -fobjc-arc)
+  target_link_libraries(auprobe PRIVATE "-framework Cocoa" "-framework AudioToolbox")
+  return()
 endif()
+if(NOT WIN32)
+  message(FATAL_ERROR "今のところ Windows と Mac だけに対応しています")
+endif()
+enable_language(RC)
 set(PI third_party/vst3/pluginterfaces/base/coreiids.cpp third_party/vst3/pluginterfaces/base/funknown.cpp native/vst3/iids.cpp)
 set(OUT "${CMAKE_BINARY_DIR}/VClarinet.vst3/Contents")
 add_library(vclarinet_vst3 MODULE native/vst3/plugin.cpp ${PI} native/vst3/view_win.cpp native/ui/panel.cpp native/vst3/plugin.rc)

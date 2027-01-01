@@ -1,0 +1,44 @@
+# Mac の Audio Unit を組み立てて検査する
+name: mac
+on:
+  workflow_dispatch:
+  push:
+    branches: [au]
+permissions:
+  contents: read
+jobs:
+  au:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: 組み立て
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build -j 4
+          lipo -archs build/VClarinet.component/Contents/MacOS/VClarinet
+          otool -L build/VClarinet.component/Contents/MacOS/VClarinet
+          codesign --verify --strict --verbose build/VClarinet.component
+          find build/VClarinet.component -type f
+          mkdir -p ~/Library/Audio/Plug-Ins/Components out
+          cp -R build/VClarinet.component ~/Library/Audio/Plug-Ins/Components/
+          killall -9 AudioComponentRegistrar || true
+      - name: Apple の検査 (Apple silicon)
+        run: auval -v aumu VClr Trbh | tee out/auval-arm64.txt; test "${PIPESTATUS[0]}" = 0
+      - name: 自前の検査
+        if: always()
+        timeout-minutes: 5
+        run: build/auprobe out 2>&1 | tee out/probe.txt; test "${PIPESTATUS[0]}" = 0
+      - name: Apple の検査 (Intel)
+        if: always()
+        run: |
+          arch -x86_64 /usr/bin/true || softwareupdate --install-rosetta --agree-to-license
+          arch -x86_64 auval -v aumu VClr Trbh > out/auval-x86_64.txt; r=$?; tail -5 out/auval-x86_64.txt; exit $r
+      - name: まとめる
+        if: always()
+        run: ditto -c -k --keepParent build/VClarinet.component out/VClarinet.component.zip; cp ~/Library/Logs/DiagnosticReports/*.ips out/ 2>/dev/null || true
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: vclarinet-mac
+          path: out
