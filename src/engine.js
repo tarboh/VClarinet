@@ -267,7 +267,7 @@ class Clarinet {
     if (!legato || !this.gate) { // 発音。舌をリードに当てて振動を止め、その間に息の圧力をためて離す。tong = 0 なら舌を使わず息だけで始める
       this.sel = 0; this.aid = this.abs = 0;
       this.cut = !!cut;
-      if (cut || this.p.tong > 0) { this.tc++; if (cut) { const held = this.hold; this.touch(m, was); if (m >= 85 && (held || this.firm && this.p.tube === 'A')) this.aimAt(m, 1); } else { this.tongue = this.tx = 1; this.rise = this.hold = false; this.tHold = this.p.tHold * this.th * this.sr; } if (m >= 71 && m < 85 && this.p.help) this.aimAt(m, ATK);
+      if (cut || this.p.tong > 0) { this.tc++; const held = cut && this.hold; if (cut) { this.touch(m, was); if (m >= 85 && (held || this.firm && this.p.tube === 'A')) this.aimAt(m, 1); } else { this.tongue = this.tx = 1; this.rise = this.hold = false; this.tHold = this.p.tHold * this.th * this.sr; } if (m >= 71 && m < 85 && this.p.help) this.aimAt(m, held && m >= 82 ? 1 : ATK); // 短い音がすぐ立ち上がるように、当てていた舌を離すときは高めの音ほどしっかり狙う
         if (!cut && was !== m && this.p.help) { this.ast = AID.tongue; this.abs = this.tHold; } } // 前の音の響きを、離すまでに消す // 舌を離す前から、口で狙いの音を用意しておく
     }
     // スラー (奏者の補助): 舌は使わず、口をゆるめて前の共鳴を吸収し、息の支えで次の共鳴へ移す

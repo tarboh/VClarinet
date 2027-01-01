@@ -218,7 +218,7 @@ class Clarinet {
     const int was = note; np = m; note = m; setHoles(m); const auto& t = cal()[m - LO]; c0 = t[0]; centsT = ct(m); since = eN = eT = 0; gT = t[1];
     if (!legato || !gate) {
       sel = 0; aid = abs_ = 0;
-      byCut = cut; if (cut || p.tong > 0) { tc++; if (cut) { const bool held = hold; touch(m, was); if (m >= 85 && (held || (firm && p.tube == Tube::A))) aimAt(m, 1); } else { tongue = tx = 1; rise = hold = false; tHold = p.tHold * th * sr; } if (m >= 71 && m < 85 && p.help) aimAt(m, ATK); if (!cut && was != m && p.help) { ast = TONGUE; abs_ = tHold; } }
+      byCut = cut; if (cut || p.tong > 0) { tc++; const bool held = cut && hold; if (cut) { touch(m, was); if (m >= 85 && (held || (firm && p.tube == Tube::A))) aimAt(m, 1); } else { tongue = tx = 1; rise = hold = false; tHold = p.tHold * th * sr; } if (m >= 71 && m < 85 && p.help) aimAt(m, held && m >= 82 ? 1 : ATK); if (!cut && was != m && p.help) { ast = TONGUE; abs_ = tHold; } }
     } else if (p.help) {
       const int d = m - was; const bool cross = regOf(m) != regOf(was), isA = p.tube == Tube::A, fall = isA && was >= 85 && m < 85 && d > -7; // fall: A管で裏返りやすい、最高音域からすぐ下への移り
       enum { none, dn, al, u, cr } a = fall ? al : isA && d <= -14 && m < 71 ? dn :
