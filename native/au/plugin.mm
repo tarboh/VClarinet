@@ -61,7 +61,7 @@ OSStatus info(void* self, AudioUnitPropertyID id, AudioUnitScope sc, AudioUnitEl
         case kAudioUnitProperty_ParameterStringFromValue: n = sizeof(AudioUnitParameterStringFromValue); anyEl = true; break;
         case kAudioUnitProperty_ParameterValueStrings: { if (!global) return kAudioUnitErr_InvalidScope; const int i = indexOf(el); if (i < 0) return kAudioUnitErr_InvalidParameter; if (!vcl::PARAMS[i].vals) return kAudioUnitErr_InvalidProperty; n = sizeof(CFArrayRef); anyEl = true; break; }
         case kAudioUnitProperty_CocoaUI: n = sizeof(AudioUnitCocoaViewInfo); break;
-        case vcl::CORE_PROPERTY: n = sizeof(std::shared_ptr<vcl::Core>); break;
+        case vcl::CORE_PROPERTY: n = sizeof(vcl::CoreRef); break;
         default: return kAudioUnitErr_InvalidProperty;
       }
       if (!global) return kAudioUnitErr_InvalidScope; if (el && !anyEl) return kAudioUnitErr_InvalidElement;
@@ -90,7 +90,7 @@ OSStatus get(void* self, AudioUnitPropertyID id, AudioUnitScope sc, AudioUnitEle
       num(CFSTR(kAUPresetVersionKey), 0); num(CFSTR(kAUPresetTypeKey), (SInt32)TYPE); num(CFSTR(kAUPresetSubtypeKey), (SInt32)SUB); num(CFSTR(kAUPresetManufacturerKey), (SInt32)MANU); CFDictionarySetValue(d, CFSTR(kAUPresetNameKey), u->preset);
       const std::string t = vcl::saveState(pl); CFDataRef b = CFDataCreate(nullptr, (const UInt8*)t.data(), (CFIndex)t.size()); CFDictionarySetValue(d, STATE, b); CFRelease(b); return put((CFPropertyListRef)d); }
     case kAudioUnitProperty_CocoaUI: { auto* v = static_cast<AudioUnitCocoaViewInfo*>(out); v->mCocoaAUViewBundleLocation = (CFURLRef)CFBridgingRetain([[NSBundle bundleForClass:vcl::viewFactory()] bundleURL]); v->mCocoaAUViewClass[0] = (CFStringRef)CFBridgingRetain(NSStringFromClass(vcl::viewFactory())); return noErr; }
-    case vcl::CORE_PROPERTY: *static_cast<std::shared_ptr<vcl::Core>*>(out) = u->core; return noErr;
+    case vcl::CORE_PROPERTY: return put(vcl::CoreRef{getpid(), u->core.get()});
   }
   return kAudioUnitErr_InvalidProperty;
 }

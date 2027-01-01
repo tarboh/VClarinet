@@ -23,17 +23,16 @@ jobs:
           mkdir -p ~/Library/Audio/Plug-Ins/Components out
           cp -R build/VClarinet.component ~/Library/Audio/Plug-Ins/Components/
           killall -9 AudioComponentRegistrar || true
-      - name: Apple の検査 (Apple silicon)
-        run: auval -v aumu VClr Trbh | tee out/auval-arm64.txt; test "${PIPESTATUS[0]}" = 0
-      - name: 自前の検査
-        if: always()
-        timeout-minutes: 5
-        run: build/auprobe out 2>&1 | tee out/probe.txt; test "${PIPESTATUS[0]}" = 0
-      - name: Apple の検査 (Intel)
-        if: always()
+      - name: Apple の検査 (Apple silicon と Intel)
         run: |
           arch -x86_64 /usr/bin/true || softwareupdate --install-rosetta --agree-to-license
-          arch -x86_64 auval -v aumu VClr Trbh > out/auval-x86_64.txt; r=$?; tail -5 out/auval-x86_64.txt; exit $r
+          auval -v aumu VClr Trbh > out/auval-arm64.txt 2>&1 & a=$!
+          arch -x86_64 auval -v aumu VClr Trbh > out/auval-x86_64.txt 2>&1 & b=$!
+          r=0; wait $a || r=1; wait $b || r=1; tail -4 out/auval-*.txt; exit $r
+      - name: 自前の検査
+        if: always()
+        timeout-minutes: 3
+        run: build/auprobe out 2>&1 | tee out/probe.txt; test "${PIPESTATUS[0]}" = 0
       - name: まとめる
         if: always()
         run: ditto -c -k --keepParent build/VClarinet.component out/VClarinet.component.zip; cp ~/Library/Logs/DiagnosticReports/*.ips out/ 2>/dev/null || true

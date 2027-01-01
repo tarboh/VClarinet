@@ -55,7 +55,7 @@ static int scan(unsigned short k) {
 - (unsigned)interfaceVersion { return 0; }
 - (NSString*)description { return @"VClarinet"; }
 - (NSView*)uiViewForAudioUnit:(AudioUnit)u withSize:(NSSize)want {
-  std::shared_ptr<vcl::Core> c; UInt32 n = sizeof c; if (AudioUnitGetProperty(u, vcl::CORE_PROPERTY, kAudioUnitScope_Global, 0, &c, &n) != noErr || !c) return nil;
+  vcl::CoreRef q{}; UInt32 n = sizeof q; if (AudioUnitGetProperty(u, vcl::CORE_PROPERTY, kAudioUnitScope_Global, 0, &q, &n) != noErr || n != sizeof q || q.pid != getpid() || !q.core) return nil; const auto c = q.core->shared_from_this();
   double k = 1; if (NSScreen* s = NSScreen.mainScreen) k = std::max(.5, std::min({1., (s.visibleFrame.size.width - 40) / vcl::Panel::W0, (s.visibleFrame.size.height - 110) / vcl::Panel::H0})); // 小さい画面では、窓の枠ごと入る大きさにする
   return [[VClarinetView alloc] initWithCore:c frame:NSMakeRect(0, 0, std::round(vcl::Panel::W0 * k), std::round(vcl::Panel::H0 * k))];
 }
