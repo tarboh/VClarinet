@@ -4,13 +4,12 @@
 #include <CoreText/CoreText.h>
 #include <ImageIO/ImageIO.h>
 #include <tuple>
-#import <QuartzCore/QuartzCore.h>
 #include "panel.h"
 namespace vcl {
 template <class T> struct Cf { T p = nullptr; Cf() = default; Cf(T q) : p(q) {} Cf(Cf&& o) noexcept : p(o.p) { o.p = nullptr; } Cf& operator=(Cf&& o) noexcept { std::swap(p, o.p); return *this; } ~Cf() { if (p) CFRelease(p); } operator T() const { return p; } };
 inline CGColorSpaceRef srgb() { static const CGColorSpaceRef s = CGColorSpaceCreateWithName(kCGColorSpaceSRGB); return s; }
 
-struct Prof { double t[6]{}; int n = 0; }; inline Prof PROF; struct Tm { int i; double a = CACurrentMediaTime(); Tm(int k) : i(k) {} ~Tm() { PROF.t[i] += CACurrentMediaTime() - a; } };
+struct Prof { double t[6]{}; int n = 0; }; inline Prof PROF; struct Tm { int i; double a = NSProcessInfo.processInfo.systemUptime; Tm(int k) : i(k) {} ~Tm() { PROF.t[i] += NSProcessInfo.processInfo.systemUptime - a; } };
 class Quartz final : public Backend { // 座標は左上が原点 (isFlipped の画面に描く)
   CGContextRef c = nullptr; Cf<CGImageRef> img; const Pixels* of = nullptr; uint32_t ver = 0;
   std::map<std::pair<double, bool>, Cf<CTFontRef>> fonts; struct Line { Cf<CTLineRef> l; double w = 0; }; std::map<std::tuple<std::string, double, bool>, Line> texts;
@@ -22,7 +21,8 @@ class Quartz final : public Backend { // 座標は左上が原点 (isFlipped の
     const auto key = std::make_tuple(t, size, bold); if (const auto i = texts.find(key); i != texts.end()) return &i->second; if (texts.size() > 800) texts.clear();
     auto& f = fonts[{size, bold}]; if (!f) f = Cf<CTFontRef>(CTFontCreateWithName(bold ? CFSTR("HiraginoSans-W6") : CFSTR("HiraginoSans-W3"), size, nullptr));
     Cf<CFStringRef> s(CFStringCreateWithBytes(nullptr, (const UInt8*)t.data(), (CFIndex)t.size(), kCFStringEncodingUTF8, false)); if (!s) return nullptr; const void *k[] = {kCTFontAttributeName, kCTForegroundColorFromContextAttributeName}, *v[] = {f.p, kCFBooleanTrue}; Cf<CFDictionaryRef> d(CFDictionaryCreate(nullptr, k, v, 2, &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks)); Cf<CFMutableAttributedStringRef> a(CFAttributedStringCreateMutable(nullptr, 0)); CFAttributedStringReplaceString(a, CFRangeMake(0, 0), s); CFAttributedStringSetAttributes(a, CFRangeMake(0, CFStringGetLength(s)), d, true);
-    for (CFIndex i = 0; i < CFStringGetLength(s); i++) if (const UniChar u = CFStringGetCharacterAtIndex(s, i); u == 0x266D || u == 0x266F) { Cf<CTFontRef> g(CTFontCreateWithName(CFSTR("AppleSymbols"), size * 1.1, nullptr)); CFAttributedStringSetAttribute(a, CFRangeMake(i, 1), kCTFontAttributeName, g); } // 日本語の書体の ♭ ♯ は全角の幅なので
+    for (CFIndex i = 0; i < CFStringGetLength(s); i++) { const UniChar u = CFStringGetCharacterAtIndex(s, i); const bool clef = u == 0xD834; if (!clef && u != 0x266D && u != 0x266F) continue; Cf<CTFontRef> g(CTFontCreateWithName(CFSTR("AppleSymbols"), size * (clef ? 1.6 : 1.1), nullptr)); const CFRange r = CFRangeMake(i, clef ? 2 : 1); CFAttributedStringSetAttribute(a, r, kCTFontAttributeName, g); // 日本語の書体の ♭ ♯ は全角の幅なので、記号の書体にする
+      if (clef) { const double y = -size * .25; Cf<CFNumberRef> o(CFNumberCreate(nullptr, kCFNumberDoubleType, &y)); CFAttributedStringSetAttribute(a, r, kCTBaselineOffsetAttributeName, o); } } // ト音記号は五線に合う大きさと高さにする
     Line o; o.l = Cf<CTLineRef>(CTLineCreateWithAttributedString(a)); if (!o.l) return nullptr; o.w = CTLineGetTypographicBounds(o.l, nullptr, nullptr, nullptr); return &(texts[key] = std::move(o)); }
 public:
   void begin(CGContextRef k) { c = k; } void end() { c = nullptr; if (++PROF.n % 20 == 0) { std::printf("prof fill %.2f stroke %.2f text %.2f image %.2f ms\n", PROF.t[0] * 50, PROF.t[1] * 50, PROF.t[2] * 50, PROF.t[3] * 50); for (double& x : PROF.t) x = 0; } }
