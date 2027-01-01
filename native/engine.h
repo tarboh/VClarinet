@@ -16,18 +16,19 @@ constexpr int LO = 52, HI = 96; // 記譜の音域。実音はこれより 2 低
 inline double clamp01(double v) { return std::max(0., std::min(1., v)); }
 
 enum class Bore { rcp, y250, poly };
+enum class Tube { Bb, A };
 enum class Mic { sum, key, bell, ear };
 enum class Lig { metal, leather };
 
 struct Params {
   double breath = 3.6, stiff = .5, lip = .5, noise = .25, vibDepth = 0, vibRate = 5, attack = .018, tong = 1, bendD = 200, scoop = 0, scoopT = .14, glT = .8,
-    tCap = .62, tHold = .012, tOff = .0007, tDamp = 2, release = .05, vel = .5, finger = .006, corr = 1, a4 = 440, voice = 1, tone = 3000,
+    tCap = .62, tHold = .012, tCut = .015, tSoft = .6, tOff = .0007, tDamp = 2, release = .05, vel = .5, finger = .006, corr = 1, a4 = 440, voice = 1, tone = 3000,
     tip = 1.09, len = 17.5, baffle = 0, tight = .6, dist = 1;
-  Bore bore = Bore::rcp; Mic mic = Mic::sum; Lig lig = Lig::metal; bool help = true, ear = true;
+  Bore bore = Bore::rcp; Tube tube = Tube::Bb; Mic mic = Mic::sum; Lig lig = Lig::metal; bool help = true, ear = true;
 };
 
 // 曲の 1 つの出来事。note: 0 = 息を止める, -1 = 息の強さだけ変える。NaN = 変えない
-struct Event { double t; int note; bool legato = false; double ex = 0, glide = 0, b = NaN, o = NaN, k = NaN, h = NaN; };
+struct Event { double t; int note; bool legato = false; double ex = 0, glide = 0, b = NaN, o = NaN, k = NaN, h = NaN; bool cut = false; }; // cut: 舌で区切る (長さは設定の tCut)
 
 // 口の動き (表示用)
 struct Mouth { double P, F, hi, top, rel, aim, tone, f, tongue, xg, eq, bite, note, fl, pc; int gl, tc; };
@@ -60,6 +61,12 @@ inline uint32_t openHoles(int note) { // 開いている孔の番号を、ビッ
   return o;
 }
 
+// A管。B♭管から比例で作る (根拠は src/engine.js)
+inline const double AK = std::pow(2., 1 / 12.); constexpr double AC = 1, AE = 590.1;
+inline double toA(double x) { return x <= 121 ? x : x < 156.5 ? 121 + (x - 121) * (AK * 156.5 + AC - 121) / 35.5 : x <= AE ? AK * x + AC : x + AK * AE + AC - AE; }
+inline double fromA(double x) { const double p = AK * 156.5 + AC, q = AK * AE + AC; return x <= 121 ? x : x < p ? 121 + (x - 121) * 35.5 / (p - 121) : x <= q ? (x - AC) / AK : x - q + AE; }
+inline double totalOf(Bore b, Tube t) { const double l = b == Bore::rcp ? 674.6 : 664; return t == Tube::A ? toA(l) : l; }
+
 class Clarinet {
   static constexpr int NMAX = 224, HN = 24;
   struct Aid { double ab, tab, br, tbr; }; // 吸収の強さ, その時間, 息の増減, その時間
@@ -76,6 +83,7 @@ class Clarinet {
   int n = 0, nl = 0; std::array<double, NMAX + 1> f{}, b{}, r{}, S{}; std::array<Hole, HN> H{}; std::array<Loss, 32> L{}; bool built = false;
   double ek = 0, eRa = 0, lk = 0;
   std::array<double, 50> ma{}; std::array<int, 25> md{}; std::array<double, 1024> mR{}; int mk = 0; double mB = 0, mb = 0, mbk = 1, bone = 0;
+  bool byCut = false, rise = false, firm = false, hold = false; double tS = .01; double tx = 0; // 舌の動き 0..1 (tx を滑らかな曲線に通したものが tongue)
   double sel = 0, f1 = 0, f2 = 0, fa = 0, fg = 0, fq = 1, c0 = 0, eS = 1e-4, eM = 1e-4, mg = 1, rk = 0, sk = 0, fw = 0;
   std::array<double, 128> learn{};
   double e1 = 0, e2 = 0, eOld = 0, eF = 0, eT = 0, since = 0, eN = 0, tn = 0, tn2 = 0, t1 = 0, t2 = 0, tG = 0, gT = 1, aid = 0, abs_ = 0, lev = 1; Aid ast = CROSS;
@@ -112,12 +120,12 @@ class Clarinet {
   }
 
   void build() {
-    const double k = PI / 100; len = p.bore == Bore::rcp ? 674.6 : 664; const int n1 = (int)std::floor(len / dx + .5);
+    const double k = PI / 100; const bool isA = p.tube == Tube::A; auto at = [&](double x, double ba = 0) { return boreR(isA ? fromA(x) : x, p.bore, ba); }; len = totalOf(p.bore, p.tube); const int n1 = (int)std::floor(len / dx + .5);
     if (n1 != n) { n = n1; f.fill(0); b.fill(0); r.fill(0); }
-    S.fill(0); for (int i = 0; i < n; i++) { double s = 0; for (int j = 0; j < 8; j++) { const double a = boreR((i + (j + .5) / 8) * dx, p.bore, p.baffle); s += a * a; } S[i] = s / 8 * k; }
+    S.fill(0); for (int i = 0; i < n; i++) { double s = 0; for (int j = 0; j < 8; j++) { const double a = at((i + (j + .5) / 8) * dx, p.baffle); s += a * a; } S[i] = s / 8 * k; }
     const double T = .5 / sr, ccm = c * 100;
     for (int z = 0; z < HN; z++) {
-      Hole& h1 = H[z]; const auto& s = HOLES[z]; const double x = s.x, bb = s.b, t = s.t, a = boreR(x, p.bore), D = bb / a, Sh = bb * bb * k, pos = x / dx - .5; const int id = (int)s.id, i = (int)std::floor(pos); const double w1 = pos - i, w0 = 1 - w1;
+      Hole& h1 = H[z]; const auto& s = HOLES[z]; const double x = isA ? toA(s.x) : s.x, bb = s.b, t = s.t, a = at(x), D = bb / a, Sh = bb * bb * k, pos = x / dx - .5; const int id = (int)s.id, i = (int)std::floor(pos); const double w1 = pos - i, w0 = 1 - w1;
       S[i] += w0 * Sh * t / dx; S[i + 1] += w1 * Sh * t / dx;
       const bool finger = id == 18 || id == 16 || id == 14 || id == 11 || id == 8 || id == 6 || id == 5, pad = !finger && id != 24;
       const double D2 = D * D, D3 = D2 * D, ti = bb * (.82 - .193 * D - 1.09 * D * D + 1.27 * D3 - .71 * (D2 * D2)), tm = bb * D * (1 + .207 * D3) / 8, te = (t + ti + tm + (pad ? .25 * bb : 0)) / 10;
@@ -126,8 +134,8 @@ class Clarinet {
     }
     for (auto& o1 : H) { o1.Rz = o1.w0 * o1.w0 / (2 * S[o1.i]) + o1.w1 * o1.w1 / (2 * S[o1.i + 1]); o1.Ra = o1.R1 / (1 + o1.R1 * o1.k1); }
     for (int i = 0; i < n - 1; i++) r[i] = (S[i] - S[i + 1]) / (S[i] + S[i + 1]);
-    const double a = boreR(len, p.bore) / 10; ek = T * ccm / (.6133 * a); eRa = 1.505 / (1 + 1.505 * ek);
-    nl = 0; for (int i = 6; i < n - 12; i += 8) { auto al = [&](double w) { return std::exp(-3e-5 * std::sqrt(w) / (boreR(i * dx, p.bore) / 1000) * 8 * dx / 1000); }; const double gh = al(4000); L[nl++] = {i, gh, al(150) - gh, 0, 0}; }
+    const double a = at(len) / 10; ek = T * ccm / (.6133 * a); eRa = 1.505 / (1 + 1.505 * ek);
+    nl = 0; for (int i = 6; i < n - 12; i += 8) { auto al = [&](double w) { return std::exp(-3e-5 * std::sqrt(w) / (at(i * dx) / 1000) * 8 * dx / 1000); }; const double gh = al(4000); L[nl++] = {i, gh, al(150) - gh, 0, 0}; }
     lk = 1 - std::exp(-2 * PI * 900 / sr);
   }
   void setHoles(int m) { const uint32_t w = openHoles(m); for (auto& k : H) { k.t = w >> k.id & 1; k.m = 1; } }
@@ -159,9 +167,10 @@ class Clarinet {
   }
   void reed() { pc = reedTab(p.stiff, p.lip + lo, tab, tabS); pcH = reedTab(FITs + FITk * (p.stiff - FITs), FITl + FITk * (p.lip - FITl) + .5 * lo, tabH, tabSH); }
 
-  const double (&cal() const)[45][2] { return CAL[(int)p.bore]; }
+  const double (&cal() const)[45][2] { return CAL[(int)p.bore + (p.tube == Tube::A ? 3 : 0)]; }
+  double n0() const { return p.tube == Tube::A ? 72 : 71; } // 440 Hz になる記譜音
   double ct(int k) const { return std::isnan(learn[k]) ? -cal()[k - LO][0] : learn[k]; }
-  double fm(double k, double ce) const { return 440 * std::pow(2., (k - 71) / 12 - ce * p.corr / 1200); }
+  double fm(double k, double ce) const { return 440 * std::pow(2., (k - n0()) / 12 - ce * p.corr / 1200); }
   static double cube(double y) { return y * y * y; }
   // 口から見た管の反射の位相。oa, ob = 前と後の開いた孔、y = 移り具合 0..1
   double phase(uint32_t oa, uint32_t ob, double y, double fq1) const {
@@ -198,23 +207,30 @@ class Clarinet {
     if (x >= 1) { const int m = G.m; gl.on = false; glD = glD >= 0 ? 0 : -1; glH = .06; const double e = glD;
       if (note != m) { change(m, true); glD = e; } else { setHoles(m); for (auto& k : H) k.g = k.t; c0 = t[m - LO][0]; centsT = ct(m); eN = eT = since = 0; } }
   }
-  void aimAt(int m, double k) { sel = sk = k; fg = std::tan(PI * 440 * std::pow(2., (m - 71) / 12.) / sr); fq = 1 / SELq; fa = 1 / (1 + fg * (fg + fq)); }
-  void change(int m, bool legato) {
+  void aimAt(int m, double k) { sel = sk = k; fg = std::tan(PI * 440 * std::pow(2., (m - n0()) / 12.) / sr); fq = 1 / SELq; fa = 1 / (1 + fg * (fg + fq)); }
+  // 舌の当て方。tSoft (0..1) が大きいほど、舌先はゆっくり触れてゆっくり離れ、管に残る響きも口で消さずに残す
+  // firm: 鳴り方の区分をまたぐ大きな跳躍と、最高音域の跳躍。響きを残すと前の鳴り方に捕まって裏返るので、しっかり当てて響きを消す
+  void touch(int m, int was) {
+    const int d = std::abs(m - was); firm = (regOf(m) != regOf(was) && d >= 10) || (std::max(m, was) >= 85 && d >= 3); const double w = 1 - p.tSoft; tS = .002 + .02 * p.tSoft; if (hold) tS = m >= 85 ? .005 : .002; else if (firm) tS = .005; // 当てたまま待っていた舌は、素早く離す
+    hold = false; ast = TONGUE; if (!firm) ast.ab = (was == m ? .3 : .8) * w * w; const double len = std::max({p.tCut, p.finger, firm ? .02 : 0.}); tHold = std::max(.002, len - .85 * tS) * sr; abs_ = tHold + 1.7 * tS * sr; if (tongue <= 0) tx = 0; rise = true;
+  }
+  void change(int m, bool legato, bool cut = false) {
     const int was = note; np = m; note = m; setHoles(m); const auto& t = cal()[m - LO]; c0 = t[0]; centsT = ct(m); since = eN = eT = 0; gT = t[1];
     if (!legato || !gate) {
       sel = 0; aid = abs_ = 0;
-      if (p.tong > 0) { tongue = 1; tc++; tHold = p.tHold * th * sr; if (m >= 71 && m < 85 && p.help) aimAt(m, ATK); if (was != m && p.help) { ast = TONGUE; abs_ = tHold; } }
+      byCut = cut; if (cut || p.tong > 0) { tc++; if (cut) { const bool held = hold; touch(m, was); if (m >= 85 && (held || (firm && p.tube == Tube::A))) aimAt(m, 1); } else { tongue = tx = 1; rise = hold = false; tHold = p.tHold * th * sr; } if (m >= 71 && m < 85 && p.help) aimAt(m, ATK); if (!cut && was != m && p.help) { ast = TONGUE; abs_ = tHold; } }
     } else if (p.help) {
-      const int d = m - was; const bool cross = regOf(m) != regOf(was); enum { none, dn, al, u, cr } a =
+      const int d = m - was; const bool cross = regOf(m) != regOf(was), isA = p.tube == Tube::A, fall = isA && was >= 85 && m < 85 && d > -7; // fall: A管で裏返りやすい、最高音域からすぐ下への移り
+      enum { none, dn, al, u, cr } a = fall ? al : isA && d <= -14 && m < 71 ? dn :
         (d <= -8 && was >= 71 && was < 85 && m < 71) || d <= -17 || (was >= 85 && m < 85 && d <= -7) ? dn : std::max(m, was) >= 85 && std::abs(d) >= 3 ? al : d >= 12 && m >= 84 ? u : cross ? cr : none;
-      if (m >= 71 && was != m && (m >= 85 || (a != al && a != u))) aimAt(m, m == 86 ? 1.15 : m == 89 || m == 90 ? .8 : 1);
+      if (fall) aimAt(m, 1.3); else if (m >= 71 && was != m && (m >= 85 || (a != al && a != u))) aimAt(m, m == 86 ? 1.15 : m == 89 || m == 90 ? .8 : 1);
       if (a != none) { ast = a == dn ? DOWN : a == al ? ALT : a == u ? UP : CROSS; abs_ = ast.tab * sr; rk = std::max(rk, std::min(1., ast.ab)); aid = ast.tbr * sr; }
     }
     gate = true;
   }
   void tick(double dt) {
     while (playing && qi < q.size() && q[qi].t <= qt) { const Event& e = q[qi++]; if (e.ex != 0) ex = e.ex; if (!std::isnan(e.b)) biteT = e.b; if (!std::isnan(e.o)) { voT = e.o; vr = 12; } if (!std::isnan(e.k)) { tk = e.k; th = e.h; }
-      if (e.note > 0) noteOn(e.note, .7, e.legato, e.legato ? e.glide : 0); else if (e.note == 0) noteOff(); }
+      if (e.note > 0) noteOn(e.note, .7, e.legato, e.legato ? e.glide : 0, e.cut); else if (e.note == 0) noteOff(); else if (e.note == -2) stop(); }
     qt += dt; if (qi >= q.size()) free();
   }
   void hear(double y) {
@@ -252,7 +268,7 @@ class Clarinet {
     if (mic) { mb += mbk * (dB - mb); const int j = mk0 + md[24]; mR[j & 1023] += mb * ma[48]; mR[(j + 1) & 1023] += mb * ma[49]; rad = mR[mk0]; mR[mk0] = 0; mk = (mk0 + 1) & 1023;
       eS += 4e-4 * (all * all - eS); eM += 4e-4 * (rad * rad - eM); if ((mk0 & 31) == 0) mg += .05 * (std::min(3., std::pow((eS + 1e-7) / (eM + 1e-7), .35)) - mg); rad *= mg;
     } else rad = all;
-    const double b0 = b[0], w = W / S[0], qq = Pm - 2 * b0, aq = qq < 0 ? -qq : qq, s = (-w + std::sqrt(w * w + 4 * aq)) / 2, u = qq < 0 ? -w * s : w * s, fin = (abs_ > 0 ? (1 - ast.ab) * b0 : b0) + u - focus(b0);
+    const double b0 = b[0], w = W / S[0], qq = Pm - 2 * b0, aq = qq < 0 ? -qq : qq, s = (-w + std::sqrt(w * w + 4 * aq)) / 2, u = qq < 0 ? -w * s : w * s, fin = (abs_ > 0 ? (1 - ast.ab * (byCut && !firm ? tongue : 1)) * b0 : b0) + u - focus(b0);
     pr = 2 * b0 + u; flow = u * S[0]; fl += 1e-4 * (flow - fl);
     double bo = b[n - 1]; b[n - 1] = be;
     for (int i = n - 2; i >= 0; i--) { const double fi = f[i], d = r[i] * (fi - bo), t = b[i]; b[i] = bo + d; f[i + 1] = fi + d; bo = t; }
@@ -271,16 +287,20 @@ public:
   explicit Clarinet(double rate) : fs(rate) { learn.fill(NaN); build(); reed(); setMic(); setHoles(55); for (auto& k : H) k.g = k.t; initOut(); }
   const Params& params() const { return p; }
   void set(const Params& w) {
-    const bool geo = w.bore != p.bore || w.baffle != p.baffle, rd = w.tip != p.tip || w.len != p.len || w.stiff != p.stiff || w.lip != p.lip, mc = w.mic != p.mic || w.dist != p.dist || w.bore != p.bore, any = geo || rd || w.lig != p.lig || w.tight != p.tight;
+    const bool geo = w.bore != p.bore || w.tube != p.tube || w.baffle != p.baffle, rd = w.tip != p.tip || w.len != p.len || w.stiff != p.stiff || w.lip != p.lip, mc = w.mic != p.mic || w.dist != p.dist || w.bore != p.bore || w.tube != p.tube, any = geo || rd || w.lig != p.lig || w.tight != p.tight;
     if (w.mic != p.mic) mR.fill(0); p = w; if (geo) build(); if (rd) reed(); if (mc) setMic(); if (any) learn.fill(NaN);
   }
   // m: 記譜音。slide: スラーなら滑らせる秒数 (1 = 設定の長さ)、舌で始める音なら 2 でしゃくりあげ
-  void noteOn(int m, double vel, bool legato, double slide = 0) {
+  // cut: 鳴っている音を舌で区切って移る (タンギング)。息は止めず、舌先がリードに触れている間に指を変える
+  void noteOn(int m, double vel, bool legato, double slide = 0, bool cut = false) {
     if (m < LO || m > HI) return; velGain = 1 + p.vel * (vel - .7) * .8;
-    if (legato && gate && slide != 0 && m != note) { glide(m, slide == 1 ? p.glT : slide); return; }
-    gl.on = false; glD = -1; if (!legato || !gate) { scA = slide == 2 ? std::max(p.scoop, 150.) : p.scoop; scT = 0; } change(m, legato);
+    if (legato && gate && slide != 0 && !hold && m != note) { glide(m, slide == 1 ? p.glT : slide); return; }
+    if (hold) cut = true, legato = false; // 待っていた舌を離して始める
+    gl.on = false; glD = -1; if (!legato || !gate) { scA = slide == 2 ? std::max(p.scoop, 150.) : p.scoop; scT = 0; } change(m, legato, cut && (gate || P > 1)); // 息がもう抜けていれば、ふつうの吹き始め
   }
-  void noteOff() { gate = false; }
+  void noteOff() { gate = false; } // 舌を当てて待っているときは、息が抜けるまで当てたまま
+  // スタッカート: 舌先をリードに当てて音を止め、次の音まで当てたままにする。息は止めないので、次に舌を離した瞬間に鳴り出す。1 秒たっても次の音が来なければ、そのまま息を抜く
+  void stop() { if (!gate || hold) return; byCut = rise = hold = true; firm = false; tS = .008; if (tongue <= 0) tx = 0; tHold = sr; ast = Aid{.3, 0, 0, 0}; aid = 0; abs_ = .03 * sr; since = -1e9; }
   void play(std::vector<Event>& list) { free(); q.swap(list); qi = 0; qt = 0; playing = true; } // 前の曲の配列は list に入れて返す (音のスレッドで捨てないため)
   void free() { if (playing) { biteT = voT = 0; vr = 1e9; tk = th = 1; } playing = false; }
   void setEx(double x) { ex = x; }
@@ -297,19 +317,19 @@ public:
     return m + 1;
   }
   static double lipForce(double lip, double tip) { return REED_F * (.6 + .8 * lip) * std::sqrt(tip / 1.195); }
-  static double boreAt(double x, Bore bore, double baffle = 0) { return boreR(x, bore, baffle); }
+  static double boreAt(double x, Bore bore, Tube tube, double baffle = 0) { return boreR(tube == Tube::A ? fromA(x) : x, bore, baffle); }
 
   void process(float* out, int N) {
     const double dt = N / fs; if (playing) tick(dt); if (gl.on) glStep(dt); bite(dt);
-    const double kA = 1 - std::exp(-1 / (p.attack * sr)), kR = 1 - std::exp(-1 / (p.release * sr)), kS = 1 - std::exp(-1 / (.01 * sr)), kF = 1 / (p.finger * sr), tkk = 1 / (p.tOff * sr), kT = 1 - std::exp(-1 / (.003 * sr));
+    const double kA = 1 - std::exp(-1 / (p.attack * sr)), kR = 1 - std::exp(-1 / (p.release * sr)), kS = 1 - std::exp(-1 / (.01 * sr)), kF = 1 / (p.finger * sr), tkk = 1 / (p.tOff * sr), sOn = 1 / (.7 * tS * sr), sOff = 1 / (tS * sr), kT = 1 - std::exp(-1 / (.003 * sr));
     const double fw1 = p.help ? .4 + .6 * clamp01((note - FITn0) / (FITn1 - FITn0)) : 0, st = p.stiff + fw1 * (1 - FITk) * (FITs - p.stiff), lp1 = p.lip + fw1 * (1 - FITk) * (FITl - p.lip) + lo;
     const bool nocc = std::isnan(cc); const double Bs = nocc ? p.breath * velGain * ex : cc, k0 = nocc ? 1 : clamp01((cc - 1.5) / .7), Be = Bs + k0 * fw1 * (1 - FITkP) * (FITP - Bs), dyn = std::pow(Bs / std::max(.01, Be), .8) * std::pow(nocc ? ex : cc / 3.8, 1.5);
     const double lg0 = p.lig == Lig::metal ? -.04 : .07, lg1 = p.lig == Lig::metal ? 1.01 : .985;
     const double wr = 2 * PI * std::pow(18.5 / p.len, .6) * lg1 * (.95 + .083 * p.tight) * (2200 + 700 * st + 300 * lp1 + FR2 * std::max(0, note - 90) / 6 + (note == 90 ? 150 : 0)) / sr, hi = clamp01((note - 81) / 3.), gr = (.8 + .4 * lp1 + lg0 + .12 * (.6 - p.tight)) * (1 - .3 * hi - GR2 * (note == 90 ? 1 : clamp01((note - 90) / 4.))), sup = 1 + (note < 71 ? 0 : .06) + .12 * hi;
-    const double top = clamp01((note - 90) / 2.), ft = 440 * std::pow(2., ((gl.on && glD < 0 ? np : note) - 71) / 12. - (centsT * p.corr + xo) / 1200), tg = std::tan(PI * ft / sr), tq = 1 / (VQ + (VQ2 - VQ) * top + xq), ta = 1 / (1 + tg * (tg + tq));
+    const double top = clamp01((note - 90) / 2.), ft = 440 * std::pow(2., ((gl.on && glD < 0 ? np : note) - n0()) / 12. - (centsT * p.corr + xo) / 1200), tg = std::tan(PI * ft / sr), tq = 1 / (VQ + (VQ2 - VQ) * top + xq), ta = 1 / (1 + tg * (tg + tq));
     const double tGT = xg + p.voice * (note == 84 ? 1.6 : note == 88 ? 1.25 : 1) * (note < 71 ? 0 : std::min(1., .15 + (note - 71) / 13.)) * (VOICE + (VOICE2 - VOICE) * top), tnk = 1 - std::exp(-2 * PI * p.tone / sr);
     const bool ear = p.ear && gate && !gl.on && scA == 0 && eq == 0 && bw == 0 && vo == 0; if (!ear) since = eN = eT = 0;
-    const double eg = std::tan(PI * ft / sr), ea = 1 / (1 + eg * (eg + 1. / 3)); fNom = 440 * std::pow(2., (note - 71) / 12.);
+    const double eg = std::tan(PI * ft / sr), ea = 1 / (1 + eg * (eg + 1. / 3)); fNom = 440 * std::pow(2., (note - n0()) / 12.);
     const double cap = p.tCap * (pc + (pcH - pc) * fw1), base = 1200 * std::log2(p.a4 / 440);
     double rateC = NaN, rate = 1; // cents が動かない間は、累乗の計算を使い回す
     for (int i = 0; i < N; i++) {
@@ -318,8 +338,9 @@ public:
       while (frac >= 1) {
         frac -= 1; ph += p.vibRate / sr; if (ph > 1) ph -= 1;
         const double vib = p.vibDepth != 0 ? p.vibDepth * std::sin(2 * PI * ph) : 0, tgt = gate ? Be * sup * (1 + .1 * vib) : 0; const bool ad = aid > 0; if (ad) aid--; if (abs_ > 0) abs_--;
-        if (tongue == 1 && gate) { P += (std::min(tgt * p.tong * tk, cap) - P) * kT; fw = fw1; cents = centsT; } else P += ((ad ? tgt * (1 + ast.br) : tgt) - P) * (gate ? kA : kR);
-        if (tHold > 0) tHold--; else if (tongue > 0) tongue = std::max(0., tongue - tkk);
+        if (tongue == 1 && gate) { P += (std::min(tgt * (byCut ? 1 : p.tong) * tk, cap) - P) * kT; fw = fw1; cents = centsT; } else P += ((ad ? tgt * (1 + ast.br) : tgt) - P) * (gate ? kA : kR);
+        if (rise) { tx = std::min(1., tx + sOn); tongue = tx * tx * (3 - 2 * tx); if (tx >= 1) rise = false; } // 舌先が触れ始めてから、止めきるまで
+        else if (hold && !gate && P < .2) { hold = false; tHold = 0; } else if (tHold > 0) { if (--tHold <= 0 && hold) { gate = false; tHold = 1e12; } } else if (tongue > 0) { if (byCut) { tx = std::max(0., tx - sOff); tongue = tx * tx * (3 - 2 * tx); } else tongue = std::max(0., tongue - tkk); }
         cents += (centsT - cents) * kS;
         for (auto& k : H) if (k.g != k.t) k.g = k.t > k.g ? std::min(1., k.g + kF) : std::max(0., k.g - kF);
         nz += .35 * (rnd() - nz); const double Pm = P * (1 + p.noise * .12 * nz), h0 = h, op = .5 * (h0 + std::sqrt(h0 * h0 + EPS)) * (1 - tongue);
@@ -345,13 +366,14 @@ public:
   }
   // ---- 表示用 ----
   Mouth mouth() {
-    Mouth m{P, REED_F * (.6 + .8 * (p.lip + lo)) * std::sqrt(p.tip / 1.195), clamp01((note - 81) / 3.), clamp01((note - 88) / 4.), rk, sk, tG, 440 * std::pow(2., (note - 71) / 12.), gate ? tongue : 0, xg, eq, bw, gl.on ? np : note, std::max(0., fl) * .1 / (1.16 * c) * 6e4, pc + (pcH - pc) * fw, gl.on ? 1 : 0, tc};
-    rk = abs_ > 0 && !(ast.ab == TONGUE.ab && ast.br == 0) ? ast.ab : 0; sk = sel; return m;
+    Mouth m{P, REED_F * (.6 + .8 * (p.lip + lo)) * std::sqrt(p.tip / 1.195), clamp01((note - 81) / 3.), clamp01((note - 88) / 4.), rk, sk, tG, 440 * std::pow(2., (note - n0()) / 12.), gate ? tongue : 0, xg, eq, bw, gl.on ? np : note, std::max(0., fl) * .1 / (1.16 * c) * 6e4, pc + (pcH - pc) * fw, gl.on ? 1 : 0, tc};
+    rk = abs_ > 0 && !(ast.ab <= TONGUE.ab && ast.br == 0) ? ast.ab : 0; sk = sel; return m;
   }
   void profile(float* a, int m) const { for (int i = 0; i < m; i++) { const int j = (int)std::floor((double)i / (m - 1) * (n - 1) + .5); a[i] = (float)(f[j] + b[j]); } }
   double hole(int i) const { return H[i].m < 1 ? H[i].g * std::cbrt(H[i].m) : H[i].g; }
   double pressure() const { return P; }
   double drop() const { return P - pr; }
+  int cutting() const { return byCut ? hold ? 2 : 1 : 0; } // 1 = 区切る、2 = 当てたまま待つ
   double opening() const { return h * (1 - tongue); }
 };
 } // namespace vcl

@@ -7,7 +7,7 @@
 cmake_minimum_required(VERSION 3.21)
 set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "")
 set(CMAKE_OSX_DEPLOYMENT_TARGET 11.0 CACHE STRING "")
-project(VClarinet VERSION 0.2.0 LANGUAGES CXX)
+project(VClarinet VERSION 0.3.0 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>") # 追加の部品を入れなくても動くように、C++ の部品を中に含める

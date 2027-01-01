@@ -40,12 +40,12 @@ public:
 private:
   enum Kind { Button, Slider, Select, Piano, Pic }; struct Hit { Rect r; Kind k; int id; }; struct Held { int src, m; double v; };
   enum Act { Song, SongPick, Stop, Tab, ViewAll, ViewLeft, ViewRight, ViewSide, ViewBack, ViewCut, Wave, Keys, OctDown, OctUp, Preset0, Mouthpiece = Preset0 + 10 };
-  Link& link; Platform& os; Shots shots; Snap s{}; bool live = false, dirty = true, tab = false, waveOn = true, keysOn = true, freeHand = false; int mode = ViewAll, cur = 55, oct = 60, song = 0; double awake = 0, k = 1, ox = 0, oy = 0, mx = -1, my = -1; uint32_t ver = 0, from = 0;
+  Link& link; Platform& os; Shots shots; Snap s{}; int trL = 2; bool live = false, dirty = true, tab = false, waveOn = true, keysOn = true, freeHand = false; int mode = ViewAll, cur = 55, oct = 60, song = 0; double awake = 0, k = 1, ox = 0, oy = 0, mx = -1, my = -1; uint32_t ver = 0, from = 0;
   std::vector<Hit> hits; std::vector<Held> held; int drag = -1, piano = -1; std::string pressed; double bend = 0, dragX = 0; std::string sig;
-  struct { double ring = .08, ck = .08, co = .1, cn = .08, wd = 0, op = 0, jw = 4, puff = 0, P = 0, b = 0, rel = 0, aim = 0, h = .25, t = 0; } em; struct Air { double t, P; bool tongue; }; std::vector<Air> air; int tcL = 0; double ampCut = 3;
+  struct { double ring = .08, ck = .08, co = .1, cn = .08, wd = 0, op = 0, jw = 4, puff = 0, P = 0, b = 0, rel = 0, aim = 0, h = .25, tip = 0, hitAt = -1e9, cutAt = -1e9, stAt = -1e9; int tc = 0; } em; struct Air { double t, P; bool tongue; }; std::vector<Air> air; int tcL = 0; double ampCut = 3;
   std::vector<float> ring, re, im, smooth, win; int ringAt = 0; std::vector<std::pair<std::string, std::vector<Event>>> songs;
 
-  double v(int i) { return link.player().get(i); } Player& pl() { return link.player(); }
+  double v(int i) { return link.player().get(i); } int vi(int i) { return int(v(i) + .5); } int tr() const { return 2 + int(link.player().get(p_tube) + .5); } /* 記譜 - 実音 */ Player& pl() { return link.player(); }
   const Hit* at(double x, double y) const; void wake(double ms = 1500) { awake = std::max(awake, os.now() + ms); dirty = true; }
   void set(int i, double x) { link.begin(i); link.edit(i, x); link.end(i); } void on(int src, int m, double vel, bool shift); void off(int src); void allOff(); void startNote(int m, double vel, bool legato, double slide); void slideTo(double x, double sec); void playSong(); void act(int id, const Rect& r); void slide(int id, const Rect& r, double x);
   int noteAt(const Rect& r, double x, double y, double& vel) const; std::string poseKey(); void loadSongs();
