@@ -13,7 +13,6 @@
 namespace {
 // 一度決めたら変えない (DAW の曲に残る番号)
 constexpr OSType TYPE = 'aumu', SUB = 'VClr', MANU = 'Trbh';
-constexpr UInt32 VERSION = VCL_V1 << 16 | VCL_V2 << 8 | VCL_V3;
 const CFStringRef STATE = CFSTR("VClarinet");
 int indexOf(AudioUnitParameterID id) { for (int i = 0; i < vcl::NPARAM; i++) if (vcl::paramId(i) == id) return i; return -1; }
 CFStringRef str(const std::string& s) { return CFStringCreateWithBytes(nullptr, (const UInt8*)s.data(), (CFIndex)s.size(), kCFStringEncodingUTF8, false); }

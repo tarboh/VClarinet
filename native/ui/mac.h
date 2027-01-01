@@ -4,11 +4,13 @@
 #include <CoreText/CoreText.h>
 #include <ImageIO/ImageIO.h>
 #include <tuple>
+#import <QuartzCore/QuartzCore.h>
 #include "panel.h"
 namespace vcl {
 template <class T> struct Cf { T p = nullptr; Cf() = default; Cf(T q) : p(q) {} Cf(Cf&& o) noexcept : p(o.p) { o.p = nullptr; } Cf& operator=(Cf&& o) noexcept { std::swap(p, o.p); return *this; } ~Cf() { if (p) CFRelease(p); } operator T() const { return p; } };
 inline CGColorSpaceRef srgb() { static const CGColorSpaceRef s = CGColorSpaceCreateWithName(kCGColorSpaceSRGB); return s; }
 
+struct Prof { double t[6]{}; int n = 0; }; inline Prof PROF; struct Tm { int i; double a = CACurrentMediaTime(); Tm(int k) : i(k) {} ~Tm() { PROF.t[i] += CACurrentMediaTime() - a; } };
 class Quartz final : public Backend { // 座標は左上が原点 (isFlipped の画面に描く)
   CGContextRef c = nullptr; Cf<CGImageRef> img; const Pixels* of = nullptr; uint32_t ver = 0;
   std::map<std::pair<double, bool>, Cf<CTFontRef>> fonts; struct Line { Cf<CTLineRef> l; double w = 0; }; std::map<std::tuple<std::string, double, bool>, Line> texts;
@@ -23,15 +25,15 @@ class Quartz final : public Backend { // 座標は左上が原点 (isFlipped の
     for (CFIndex i = 0; i < CFStringGetLength(s); i++) if (const UniChar u = CFStringGetCharacterAtIndex(s, i); u == 0x266D || u == 0x266F) { Cf<CTFontRef> g(CTFontCreateWithName(CFSTR("AppleSymbols"), size * 1.1, nullptr)); CFAttributedStringSetAttribute(a, CFRangeMake(i, 1), kCTFontAttributeName, g); } // 日本語の書体の ♭ ♯ は全角の幅なので
     Line o; o.l = Cf<CTLineRef>(CTLineCreateWithAttributedString(a)); if (!o.l) return nullptr; o.w = CTLineGetTypographicBounds(o.l, nullptr, nullptr, nullptr); return &(texts[key] = std::move(o)); }
 public:
-  void begin(CGContextRef k) { c = k; } void end() { c = nullptr; }
-  void fill(const std::vector<Seg>& s, const Paint& p, const Mat& m) override {
+  void begin(CGContextRef k) { c = k; } void end() { c = nullptr; if (++PROF.n % 20 == 0) { std::printf("prof fill %.2f stroke %.2f text %.2f image %.2f ms\n", PROF.t[0] * 50, PROF.t[1] * 50, PROF.t[2] * 50, PROF.t[3] * 50); for (double& x : PROF.t) x = 0; } }
+  void fill(const std::vector<Seg>& s, const Paint& p, const Mat& m) override { Tm tm(0);
     Keep k(c, m); path(s); if (!p.grad) { color(p.c); CGContextFillPath(c); return; } std::vector<CGFloat> v(p.stops.size() * 4), at(p.stops.size()); for (size_t i = 0; i < at.size(); i++) { num(p.stops[i].second, &v[i * 4]); at[i] = p.stops[i].first; }
     CGContextClip(c); CGGradientRef g = CGGradientCreateWithColorComponents(srgb(), v.data(), at.data(), at.size()); CGContextDrawLinearGradient(c, g, CGPointMake(0, p.y0), CGPointMake(0, p.y1), kCGGradientDrawsBeforeStartLocation | kCGGradientDrawsAfterEndLocation); CGGradientRelease(g); }
-  void stroke(const std::vector<Seg>& s, Color k, double w, bool round, bool dash, const Mat& m) override { Keep q(c, m); path(s); color(k); CGContextSetLineWidth(c, w); if (dash) { const CGFloat d[] = {w * 5 / 1.5, w * 4 / 1.5}; CGContextSetLineDash(c, 0, d, 2); } else if (round) { CGContextSetLineCap(c, kCGLineCapRound); CGContextSetLineJoin(c, kCGLineJoinRound); } CGContextStrokePath(c); }
+  void stroke(const std::vector<Seg>& s, Color k, double w, bool round, bool dash, const Mat& m) override { Tm tm(1); Keep q(c, m); path(s); color(k); CGContextSetLineWidth(c, w); if (dash) { const CGFloat d[] = {w * 5 / 1.5, w * 4 / 1.5}; CGContextSetLineDash(c, 0, d, 2); } else if (round) { CGContextSetLineCap(c, kCGLineCapRound); CGContextSetLineJoin(c, kCGLineJoinRound); } CGContextStrokePath(c); }
   void clip(const Rect& r, const Mat& m) override { CGContextSaveGState(c); const auto t = CGAffineTransformMake(m.a, m.b, m.c, m.d, m.e, m.f); CGContextConcatCTM(c, t); CGContextClipToRect(c, rc(r)); CGContextConcatCTM(c, CGAffineTransformInvert(t)); } void unclip() override { CGContextRestoreGState(c); }
-  void text(const std::string& t, double x, double y, double size, bool bold, Color k, const Mat& m) override { if (t.empty()) return; const Line* l = line(t, size, bold); if (!l) return; Keep q(c, m); color(k); CGContextSetTextMatrix(c, CGAffineTransformMakeScale(1, -1)); CGContextSetTextPosition(c, x, y); CTLineDraw(l->l, c); }
+  void text(const std::string& t, double x, double y, double size, bool bold, Color k, const Mat& m) override { Tm tm(2); if (t.empty()) return; const Line* l = line(t, size, bold); if (!l) return; Keep q(c, m); color(k); CGContextSetTextMatrix(c, CGAffineTransformMakeScale(1, -1)); CGContextSetTextPosition(c, x, y); CTLineDraw(l->l, c); }
   double measure(const std::string& t, double size, bool bold) override { const Line* l = t.empty() ? nullptr : line(t, size, bold); return l ? l->w : 0; }
-  void image(const Pixels& p, uint32_t v, double sx, double sy, double sw, double sh, const Rect& to, const Mat& m) override {
+  void image(const Pixels& p, uint32_t v, double sx, double sy, double sw, double sh, const Rect& to, const Mat& m) override { Tm tm(3);
     if (p.d.empty()) return; if (!img || of != &p || ver != v || (int)CGImageGetWidth(img) != p.w || (int)CGImageGetHeight(img) != p.h) { Cf<CFDataRef> d(CFDataCreate(nullptr, (const UInt8*)p.d.data(), (CFIndex)p.d.size() * 4)); CGDataProviderRef pr = CGDataProviderCreateWithCFData(d); img = Cf<CGImageRef>(CGImageCreate((size_t)p.w, (size_t)p.h, 8, 32, (size_t)p.w * 4, srgb(), (CGBitmapInfo)kCGImageAlphaNoneSkipFirst | kCGBitmapByteOrder32Little, pr, nullptr, true, kCGRenderingIntentDefault)); CGDataProviderRelease(pr); of = &p; ver = v; } if (!img) return;
     Keep q(c, m); CGContextClipToRect(c, rc(to)); CGContextSetInterpolationQuality(c, kCGInterpolationLow); const double kx = to.w / sw, ky = to.h / sh; CGContextTranslateCTM(c, to.x - sx * kx, to.y + (p.h - sy) * ky); CGContextScaleCTM(c, 1, -1); CGContextDrawImage(c, CGRectMake(0, 0, p.w * kx, p.h * ky), img); }
 };
