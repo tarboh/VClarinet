@@ -23,7 +23,7 @@ constexpr int KS = 24; // キースイッチの最初の鍵盤 (C1)
 class Player {
   std::unique_ptr<Clarinet> c; Reverb rev; double fs = 48000; float mono[128];
   std::atomic<double> val[NPARAM]; std::atomic<uint32_t> ver{1}; uint32_t seen = 0;
-  struct Held { int m; double v; }; Held held[64]; int nh = 0; int tr = 2; bool port = false, ped = false, pedal = false, stac = false; int art = -1, ksDown = 0, ksLast = 0; double glis0 = -1, hist[32] = {}, hc = 0, keep = 0, keepN = 0; unsigned hp = 0; double ccV = NaN, vol = 0, wet = 0, volT = 0, wetT = 0; int ccN = -1, ccLast = 0; uint32_t ccSeq = 0;
+  struct Held { int m; double v; }; Held held[64]; int nh = 0; int tr = 2; bool port = false, ped = false, pedal = false; int stac = 0, art = -1, ksDown = 0, ksLast = 0; double glis0 = -1, hist[32] = {}, hc = 0, keep = 0, keepN = 0; unsigned hp = 0; double ccV = NaN, vol = 0, wet = 0, volT = 0, wetT = 0; int ccN = -1, ccLast = 0; uint32_t ccSeq = 0;
   static constexpr uint32_t CQ = 64, AQ = 1 << 16; Cmd cq[CQ]; std::atomic<uint32_t> cw{0}, cr{0}; float aq[AQ]; std::atomic<uint32_t> aw{0}; std::atomic<bool> silence{false};
   std::atomic_flag lock = ATOMIC_FLAG_INIT; Snap snap{}; int since = 0;
 
@@ -32,7 +32,7 @@ class Player {
   void put(int i, double x) { val[i].store(x, std::memory_order_relaxed); ver.fetch_add(1, std::memory_order_release); }
   void apply() {
     const uint32_t n = ver.load(std::memory_order_acquire); if (n == seen) return; seen = n; Params p = c->params();
-    p.breath = v(p_breath); p.stiff = v(p_stiff); p.lip = v(p_lip); p.noise = v(p_noise); p.vibDepth = v(p_vibDepth); p.vibRate = v(p_vibRate); p.attack = v(p_attack); p.tong = v(p_tong); p.tCut = v(p_tCut); p.tSoft = v(p_tSoft); p.scoop = v(p_scoop); p.scoopT = v(p_scoopT);
+    p.breath = v(p_breath); p.stiff = v(p_stiff); p.lip = v(p_lip); p.noise = v(p_noise); p.vibDepth = v(p_vibDepth); p.vibRate = v(p_vibRate); p.attack = v(p_attack); p.tong = v(p_tong); p.tCut = v(p_tCut); p.kCut = v(p_kCut); p.kSoft = v(p_kSoft); p.tSoft = v(p_tSoft); p.scoop = v(p_scoop); p.scoopT = v(p_scoopT);
     p.bendD = v(p_bendD); p.glT = v(p_glT); p.release = v(p_release); p.finger = v(p_finger); p.vel = v(p_vel); p.corr = v(p_corr); p.tone = v(p_tone); p.tip = v(p_tip); p.len = v(p_len); p.baffle = v(p_baffle); p.tight = v(p_tight); p.dist = v(p_dist);
     p.mic = (Mic)(vi(p_mic) + 1); p.bore = (Bore)vi(p_bore); p.tube = (Tube)vi(p_tube); if (tr != 2 + vi(p_tube)) { tr = 2 + vi(p_tube); allOff(); } // 持ち替えたら、鳴っている音は止める
     if (v(p_glis) != glis0) { glis0 = v(p_glis); art = -1; } // 設定を動かしたら、そちらに従う
@@ -47,7 +47,7 @@ class Player {
   double ago() const { return hist[(hp - 15) & 31]; } // 60 ms 前の息
   void tongueOn() { keep = kPa(ago()); keepN = 0; c->setBreath(keep); c->stop(); }
   void windStart(bool legato) { // いちばん新しい鍵盤の音を始める
-    const Held& h = held[nh - 1]; const bool stopped = c->cutting() == 2; c->free(); c->setEx(1); stac = false; if (stopped) keepN = .04 * fs; else { keepN = 0; c->setBreath(breath()); }
+    const Held& h = held[nh - 1]; const bool stopped = c->cutting() == 2; c->free(); c->setEx(1); stac = 0; if (stopped) keepN = .04 * fs; else { keepN = 0; c->setBreath(breath()); }
     const bool lg = legato && !stopped && c->sounding(); c->noteOn(h.m, h.v, lg, lg && port ? 1 : 0, !lg);
   }
   void windOff(bool top) {
@@ -62,23 +62,23 @@ class Player {
     for (hc += n; hc >= .004 * fs; hc -= .004 * fs) hist[hp++ & 31] = std::isnan(ccV) ? 0 : ccV;
     if (keepN > 0) { c->setBreath(std::max(breath(), keep * keepN / (.04 * fs))); if ((keepN -= n) <= 0) c->setBreath(breath()); }
   }
-  // 今の吹き方 (0 スラー、1 指を滑らせる、2 タンギング、3 スタッカート)。強い順に CC68、ペダル、押しているキースイッチ、最後に選んだもの、設定
+  // 今の吹き方 (0 スラー、1 指を滑らせる、2 タンギング、3 スタッカート、4 ダブルタンギング)。強い順に CC68、ペダル、押しているキースイッチ、最後に選んだもの、設定
   int artNow() const {
     const int base = art >= 0 ? art : vi(p_glis); if (ped) return base == 1 ? 1 : 0; if (pedal && vi(p_ped)) return vi(p_ped) == 1 ? 0 : vi(p_ped);
-    if (vi(p_ks) == 1 && ksDown) { const int k = ksDown & 1 << ksLast ? ksLast : ksDown & 4 ? 2 : ksDown & 2 ? 1 : 0; return k ? k + 1 : 0; } return base;
+    if (vi(p_ks) == 1 && ksDown) { int k = ksLast; if (!(ksDown >> k & 1)) for (k = 3; k > 0 && !(ksDown >> k & 1); k--) {} return k ? k + 1 : 0; } return base;
   }
   // 吹き方だけを変える合図なら true
   bool artKey(const MidiEvent& e) {
     if (vi(p_ctl) == 1) return false;
-    if (e.kind == MidiEvent::CC) { if (!artCC(e.a)) return false; const int x = (int)(e.v * 127 + .5); art = x < 43 ? 0 : x < 85 ? 2 : 3; return true; }
-    if ((e.kind != MidiEvent::On && e.kind != MidiEvent::Off) || e.a < KS || e.a > KS + 2 || vi(p_ks) == 2) return false; const int k = e.a - KS;
+    if (e.kind == MidiEvent::CC) { if (!artCC(e.a)) return false; const int x = (int)(e.v * 127 + .5); art = x < 43 ? 0 : x < 85 ? 2 : x < 107 ? 4 : 3; return true; }
+    if ((e.kind != MidiEvent::On && e.kind != MidiEvent::Off) || e.a < KS || e.a > KS + 3 || vi(p_ks) == 2) return false; const int k = e.a - KS;
     if (e.kind == MidiEvent::Off) ksDown &= ~(1 << k); else { ksDown |= 1 << k; ksLast = k; if (vi(p_ks) == 0) art = k ? k + 1 : 0; } return true;
   }
   bool breathCC(int n) const { const int s = vi(p_cc); return s == 0 ? n == 2 || n == 11 : s == n + 2; }
   bool artCC(int n) const { return vi(p_art) == n + 1 && !breathCC(n); }
   double slide() const { return port || artNow() == 1 ? 1 : 0; }
   // 舌で区切る設定なら、重ねて弾いた音も舌をついて移る。指を滑らせるときと、CC68 (レガート) がオンの間はスラー
-  void play(int m, double vel, bool legato, double sl) { const int a = artNow(); const bool cut = a >= 2 && !(legato && sl != 0); stac = a == 3; c->noteOn(m, vel, legato && !cut, sl, cut); }
+  void play(int m, double vel, bool legato, double sl) { const int a = artNow(); const bool cut = a >= 2 && !(legato && sl != 0); stac = cut && a > 2 ? a : 0; c->noteOn(m, vel, legato && !cut, sl, cut ? a == 4 ? 3 : 1 : 0); }
   void start(int m, double vel, bool legato) { c->free(); c->setEx(1); c->setBreath(breath()); play(m, vel, legato, legato ? slide() : 0); }
   void on(int m, double vel) {
     if (m < LO || m > HI) return; const bool legato = nh > 0; int k = 0; for (int i = 0; i < nh; i++) if (held[i].m != m) held[k++] = held[i]; nh = k; if (nh == 64) { std::memmove(held, held + 1, sizeof(Held) * 63); nh--; }
@@ -86,13 +86,13 @@ class Player {
   }
   void off(int m) { // 後着優先。押したままの音があれば戻る
     int k = 0; const bool top = nh && held[nh - 1].m == m; for (int i = 0; i < nh; i++) if (held[i].m != m) held[k++] = held[i]; if (k == nh) return; nh = k; if (wind()) return windOff(top); if (!top) return;
-    if (stac) { c->stop(); return; } // スタッカートは、離したら舌で止める。押したままの音があっても戻らない
+    if (stac) { c->stop(stac == 4 ? 3 : 1); return; } // スタッカートとダブルタンギングは、離したら舌で止める。押したままの音があっても戻らない
     if (nh) start(held[nh - 1].m, held[nh - 1].v, true); else { c->free(); c->noteOff(); }
   }
   void allOff() { nh = ksDown = 0; keepN = 0; c->free(); c->noteOff(); }
   void cc(int n, double x) {
     ccN = n; ccLast = (int)(x * 127 + .5); ccSeq++; auto wheel = [&](double b) { c->setBite(std::max(-1., std::min(1., b))); };
-    if (breathCC(n)) { const double was = std::isnan(ccV) ? 0 : ccV; ccV = x; if (wind()) { windCC(was); return; } if (nh || !c->sounding() || c->cutting() == 2) c->setBreath(breath()); }
+    if (breathCC(n)) { const double was = std::isnan(ccV) ? 0 : ccV; ccV = x; if (wind()) { windCC(was); return; } if (nh || !c->sounding() || c->waiting()) c->setBreath(breath()); }
     else if (n == 121) { ccV = NaN; port = ped = pedal = false; c->setBreath(NaN); c->setMouth(0); c->setBite(0); }
     else if (n == 65) port = x >= .5; else if (n == 68) ped = x >= .5; else if (n == 64) pedal = x >= .5 && vi(p_ctl) == 0; else if (n == 5) put(p_glT, std::floor(20 * .1 * std::pow(40., x) + .5) / 20);
     else if (n == 1) { if (vi(p_modBy) == 0) wheel((x - v(p_lip)) * 2); else put(p_vibDepth, x); } else if (n == 123 || n == 120) allOff();
@@ -106,7 +106,7 @@ class Player {
     uint32_t r = cr.load(std::memory_order_relaxed); const uint32_t w = cw.load(std::memory_order_acquire);
     for (; r != w; r++) { Cmd& q = cq[r % CQ]; switch (q.kind) {
       case Cmd::On: nh = 0; keepN = 0; c->free(); c->setEx(1); play(q.m, q.x, q.legato, q.y); break;
-      case Cmd::Off: nh = 0; if (q.legato && stac) { c->stop(); break; } c->free(); c->noteOff(); break; // legato: 鍵盤を離したとき
+      case Cmd::Off: nh = 0; if (q.legato && stac) { c->stop(stac == 4 ? 3 : 1); break; } c->free(); c->noteOff(); break; // legato: 鍵盤を離したとき
       case Cmd::Art: art = -1; ksDown = 0; break;
       case Cmd::Mouth: c->setMouth(q.x, q.y > 0 ? q.y : 1e9); break;
       case Cmd::Bite: c->setBite(q.x); break;
@@ -166,7 +166,7 @@ inline std::string paramShow(int i, double x) {
   if (s.vals) { const char16_t* p = s.texts; for (int k = (int)(x + .5); k > 0 && *p; p++) if (*p == u'|') k--; std::u16string q; for (; *p && *p != u'|'; p++) q += *p; return utf8(q.c_str()); }
   switch (i) {
     case p_breath: case p_ccMax: num(x, 2, " kPa"); break; case p_vibRate: num(x, 1, " Hz"); break; case p_tone: num(x / 1000, 1, " kHz"); break; case p_stiff: num(2 + x * 2.5, 1, " 番相当"); break;
-    case p_attack: case p_scoopT: case p_release: case p_finger: case p_tCut: num(x * 1000, 0, " ms"); break; case p_scoop: if (x < 1) t = "なし"; else num(x / 100, 1, " 半音下から"); break; case p_bendD: num(x / 100, 1, " 半音"); break; case p_glT: case p_bendT: num(x, 2, " 秒"); break;
+    case p_attack: case p_scoopT: case p_release: case p_finger: case p_tCut: case p_kCut: num(x * 1000, 0, " ms"); break; case p_scoop: if (x < 1) t = "なし"; else num(x / 100, 1, " 半音下から"); break; case p_bendD: num(x / 100, 1, " 半音"); break; case p_glT: case p_bendT: num(x, 2, " 秒"); break;
     case p_tip: num(x, 3, " mm"); break; case p_len: num(x, 1, " mm"); break; case p_dist: if (x < 1) num(x * 100, 0, " cm"); else num(x, 1, " m"); break; case p_baffle: if (x < -.3) { num(-x * 100, 0, "%"); t = "くぼみ " + t; } else if (x > .3) { num(x * 100, 0, "%"); t = "高め " + t; } else t = "標準"; break;
     default: num(x * 100, 0, "%"); }
   return t;

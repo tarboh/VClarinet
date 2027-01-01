@@ -125,6 +125,7 @@ const SELN = { 86: 1.15, 89: .8, 90: .8 }; // 最高音域で、狙った音の�
 const VT = { g: 7, q: 4 }, REACH = n => n >= 74 ? Math.min(1, .6 + .04 * (n - 74)) : n >= 67 && n <= 70 ? .3 + .05 * (n - 67) : 0, BENDX = [-300, -150, -50, 0, 50, 100, 150, 200, 250, 300, 360], BEND = {67:[4,11,20,27,36,51,127,206,270,328,390],68:[10,20,30,36,45,59,140,216,275,332,390],69:[6,17,31,41,55,80,138,216,278,335,390],70:[18,41,59,69,81,102,151,216,279,336,390],74:[14,24,32,50,126,185,244,294,354,420],75:[15,29,40,60,135,190,249,289,356,422],76:[7,18,34,90,154,200,249,291,351,427],77:[19,42,58,88,150,207,263,299,354,424],78:[5,27,60,117,165,208,263,303,366,413],79:[10,31,60,113,170,218,266,310,375,438],80:[17,59,83,123,170,225,277,309,370,441],81:[12,46,86,142,184,228,280,321,378,434],82:[11,40,76,124,175,232,280,323,362,438],83:[9,52,86,118,168,218,269,324,376,429],84:[9,34,71,128,182,219,269,319,371,444],85:[11,39,76,131,192,222,274,326,378,444],86:[12,49,88,135,187,247,283,330,384,446],87:[11,60,101,147,192,240,298,339,386,455],88:[21,66,106,167,208,253,300,353,408,457],89:[22,76,121,161,224,262,306,353,403,472],90:[10,53,106,147,196,245,295,341,388,449],91:[15,68,104,141,189,247,290,343,403,458],92:[7,37,74,136,179,222,276,342,373,428],93:[6,40,79,120,173,222,280,329,376,454],94:[4,34,65,117,161,214,264,326,372,431],95:[3,27,71,117,173,224,279,361,375,418],96:[6,33,63,117,165,220,273,398,404,419]};
 function bendX(n, T) { const y = BEND[Math.min(96, n)]; let a = 0, x = -300; for (let i = 0; i < y.length; i++) { if (T <= y[i]) return x + (BENDX[i + 1] - x) * (T - a) / Math.max(1, y[i] - a); a = y[i]; x = BENDX[i + 1]; } return x + T - a; }
 const ATK = .6; // 舌で発音するときの、狙った音の響きだけを残す動きの長さ (記譜 B4〜C6)
+const BACK = { S: 1.2e-4, V: 4e-5 }; // 舌の奥の通り道の広さ (m²) と、舌より前の口の中の容積 (m³)。目安の値
 const AIM = { 84: 1.6, 88: 1.25 }; // 裏返りやすい音 (記譜) では、口の響きを強めに合わせる
 
 // 指を滑らせるグリッサンドで通る指使い (記譜)。指を下から 1 本ずつ離していく並び。最高音域は 1 音ごとに指使いが違うので半音ずつ
@@ -135,7 +136,7 @@ const regOf = k => k < 71 ? 0 : k < 85 ? 1 : 2;
 class Clarinet {
   constructor(fs, cal) {
     this.fs = fs; this.sr = 96000; this.cal = cal || {}; this.c = 346;
-    this.p = { breath: 3.6, stiff: .5, lip: .5, noise: .25, vibDepth: 0, vibRate: 5, attack: .018, tong: 1, bendD: 200, scoop: 0, scoopT: .14, glT: .8, tCap: .62, tHold: .012, tCut: .015, tSoft: .6, tOff: .0007, tDamp: 2, release: .05, vel: .5, finger: .006, corr: 1, a4: 440, bore: 'rcp', tube: 'Bb', voice: 1, help: true, tone: 3000,
+    this.p = { breath: 3.6, stiff: .5, lip: .5, noise: .25, vibDepth: 0, vibRate: 5, attack: .018, tong: 1, bendD: 200, scoop: 0, scoopT: .14, glT: .8, tCap: .62, tHold: .012, tCut: .015, kCut: .008, kSoft: .24, tSoft: .6, tOff: .0007, tDamp: 2, release: .05, vel: .5, finger: .006, corr: 1, a4: 440, bore: 'rcp', tube: 'Bb', voice: 1, help: true, tone: 3000,
       tip: 1.09, len: 17.5, baffle: 0, lig: 'metal', tight: .6, ear: true, mic: 'sum', dist: 1 };
     this.ma = new Float64Array(50); this.md = new Int32Array(25); this.mR = new Float64Array(1024); this.mk = 0; this.mB = this.mb = 0; this.mbk = 1; this.bone = 0; this.sel = this.f1 = this.f2 = this.fa = this.fg = 0; this.fq = 1; this.c0 = 0; this.eS = this.eM = 1e-4; this.mg = 1; this.rk = this.sk = this.fw = 0;
     this.learn = {}; this.e1 = this.e2 = this.eOld = this.eN = this.eT = this.eF = this.since = 0;
@@ -144,7 +145,10 @@ class Clarinet {
     this.dx = this.c / this.sr * 1000;
     this.cents = 0; this.centsT = 0;
     // cc = コントロールチェンジで決めた息の圧力 kPa。null なら設定の値と鍵盤の強さを使う
-    this.P = 0; this.gate = false; this.vr = 1e9; this.tk = this.th = 1; this.velGain = 1; this.biteT = this.bw = this.voT = this.vo = this.vl = this.fl = this.tc = this.xo = this.xg = this.xq = this.lo = this.eq = this.scA = this.scT = 0; this.glD = -1; this.gl = null; this.np = 55; this.ex = 1; this.q = null; this.cc = null; this.tongue = 0; this.tHold = 0; this.cut = this.rise = this.firm = this.hold = false; this.tx = 0; this.tS = .01; this.pr = 0;
+    this.P = 0; this.gate = false; this.vr = 1e9; this.tk = this.th = 1; this.velGain = 1; this.biteT = this.bw = this.voT = this.vo = this.vl = this.fl = this.tc = this.xo = this.xg = this.xq = this.lo = this.eq = this.scA = this.scT = 0; this.glD = -1; this.gl = null; this.np = 55; this.ex = 1; this.q = null; this.cc = null; this.tongue = 0; this.tHold = 0; this.cut = this.rise = this.firm = this.hold = false; this.tx = 0;
+    // 舌の奥 (k)。bk = ふさぎ方 0..1, Ps = 喉の奥 (肺の側) の圧力, syl = 最後の発音 (1 = t, 2 = k), sylN = それからの時間
+    this.bk = this.bHold = this.Ps = this.syl = this.bc = this.soft = 0; this.bS = .005; this.sylN = 1e9; this.Pmin = 99; this.bRise = this.backHold = false;
+     this.tS = .01; this.pr = 0;
     this.h = 1; this.v = 0;
     this.nz = 0; this.seed = 12345; this.ph = 0; this.note = 55;
     this.eI = 0; this.eP = 0; this.lastU = 0; this.flow = 0;
@@ -212,15 +216,17 @@ class Clarinet {
   }
   // m: 記譜音の MIDI 番号 (実音はこれより 2 低い)
   // slide: スラーなら指を滑らせて移り、舌で始める音ならしゃくりあげる
-  // cut: 鳴っている音を舌で区切って移る (タンギング)。息は止めず、舌先がリードに触れている間に指を変える
+  // cut: 鳴っている音を舌で区切って移る (タンギング)。息は止めず、舌先がリードに触れている間に指を変える。2 = 舌の奥で区切る (k)、3 = t と k を交互に (ダブルタンギング)
   noteOn(m, vel, legato, slide, cut) {
     if (!(m in FING)) return;
     this.velGain = 1 + this.p.vel * (vel - .7) * .8;
-    if (legato && this.gate && slide && !this.hold && m !== this.note) return this.glide(m, slide === true || slide === 1 ? this.p.glT : slide);
-    if (this.hold) cut = true, legato = false; // 待っていた舌を離して始める
+    if (legato && this.gate && slide && !this.hold && !this.backHold && m !== this.note) return this.glide(m, slide === true || slide === 1 ? this.p.glT : slide);
+    const air = this.gate || this.P > 1 || this.bk > 0 && this.Ps > 1; cut = +cut || 0; if (cut === 3) cut = air ? this.next() : 1; // 間があいたら t から
+    if (this.hold) cut = 1, legato = false; else if (this.backHold && cut !== 1) cut = 2; if (cut === 2) legato = false; // 待っていた舌を離して始める
     this.gl = null; this.glD = -1; if (!legato || !this.gate) { this.scA = slide === 2 ? Math.max(this.p.scoop, 150) : this.p.scoop; this.scT = 0; }
-    this.change(m, legato, cut && (this.gate || this.P > 1)); // 息がもう抜けていれば、ふつうの吹き始め
+    this.change(m, legato, air ? cut : 0); // 息がもう抜けていれば、ふつうの吹き始め
   }
+  next() { return this.syl === 1 && this.sylN < .4 * this.sr ? 2 : 1; }
   // 今の音から m まで。間の指使いを順に通る
   glide(m, d) {
     const a = this.note, up = m > a, now = this.gl ? this.np : a, P = [a, ...PATH.filter(k => up ? k > a && k < m : k < a && k > m).sort((x, y) => up ? x - y : y - x), m];
@@ -257,14 +263,24 @@ class Clarinet {
   // 舌の当て方。tSoft (0..1) が大きいほど、舌先はゆっくり触れてゆっくり離れ、管に残る響きも口で消さずに残す
   // firm: 鳴り方の区分をまたぐ大きな跳躍と、最高音域の跳躍。響きを残すと前の鳴り方に捕まって裏返るので、しっかり当てて響きを消す
   touch(m, was) {
-    const p = this.p, d = Math.abs(m - was), firm = this.firm = regOf(m) !== regOf(was) && d >= 10 || Math.max(m, was) >= 85 && d >= 3, w = 1 - p.tSoft; this.tS = .002 + .02 * p.tSoft; if (this.hold) this.tS = m >= 85 ? .005 : .002; else if (firm) this.tS = .005; // 当てたまま待っていた舌は、素早く離す
+    const p = this.p, d = Math.abs(m - was), firm = this.firm = regOf(m) !== regOf(was) && d >= 10 || Math.max(m, was) >= 85 && d >= 3, w = 1 - p.tSoft; this.tS = .002 + .02 * p.tSoft; if (this.hold) this.tS = m > 85 ? .005 : .002; else if (firm) this.tS = .005; // 当てたまま待っていた舌は、素早く離す
     this.hold = false; this.ast = [firm ? .8 : (was === m ? .3 : .8) * w * w, 0, 0, 0]; const len = Math.max(p.tCut, p.finger, firm ? .02 : 0); this.tHold = Math.max(.002, len - .85 * this.tS) * this.sr; this.abs = this.tHold + 1.7 * this.tS * this.sr; if (this.tongue <= 0) this.tx = 0; this.rise = true;
+  }
+  // 舌の奥を上顎の奥に付けて息の通り道をふさぐ (k)。リードには触れない。口の中に残った空気が抜けきると音が止まり、離すと息が一気に戻る
+  back() {
+    this.bS = .004 + .005 * this.p.tSoft; if (this.backHold) { this.bHold = 0; this.bS = .004; } else if (this.bk < 1) { this.bRise = true; this.bHold = this.p.kCut * this.sr * (1 + .25 * this.rnd()); } if (this.bk <= 0) this.Ps = this.P; this.backHold = false; this.bc++;
   }
   change(m, legato, cut) {
     const reg = regOf, was = this.note; this.np = m;
     this.note = m; this.setFing(FING[m]);
     const t = this.tbl(); this.c0 = t[m] ? t[m][0] : 0; this.centsT = m in this.learn ? this.learn[m] : -(t[m] ? t[m][0] : 0); this.since = this.eN = this.eT = 0; this.gT = t[m] ? t[m][1] : 1;
-    if (!legato || !this.gate) { // 発音。舌をリードに当てて振動を止め、その間に息の圧力をためて離す。tong = 0 なら舌を使わず息だけで始める
+    if (cut === 2) { // 指は、音が弱まっている間に変える。次の音は、離す前から口で用意しておく
+      const held = this.backHold; this.sel = 0; this.aid = this.abs = 0; this.cut = false; this.back(); this.syl = 2; this.sylN = 0; this.soft = this.p.kSoft * (1 + .28 * this.rnd()); // soft: k で始めた音の弱さ (音ごとに少し揺れる)
+     
+      if (reg(m) !== reg(was) || Math.max(m, was) >= 85) { this.ast = [.6, 0, 0, 0]; this.abs = this.bHold + .01 * this.sr; }
+      if (m >= 71 && this.p.help) this.aimAt(m, held ? m >= 79 ? .8 : ATK : m >= 82 ? 1 : ATK);
+    } else if (!legato || !this.gate) { // 発音。舌をリードに当てて振動を止め、その間に息の圧力をためて離す。tong = 0 なら舌を使わず息だけで始める
+      if (this.backHold) { this.backHold = false; this.bHold = 0; } this.syl = 1; this.sylN = 0;
       this.sel = 0; this.aid = this.abs = 0;
       this.cut = !!cut;
       if (cut || this.p.tong > 0) { this.tc++; const held = cut && this.hold; if (cut) { this.touch(m, was); if (m >= 85 && (held || this.firm && this.p.tube === 'A')) this.aimAt(m, 1); } else { this.tongue = this.tx = 1; this.rise = this.hold = false; this.tHold = this.p.tHold * this.th * this.sr; } if (m >= 71 && m < 85 && this.p.help) this.aimAt(m, held && m >= 82 ? 1 : ATK); // 短い音がすぐ立ち上がるように、当てていた舌を離すときは高めの音ほどしっかり狙う
@@ -283,17 +299,20 @@ class Clarinet {
     this.gate = true;
   }
   aimAt(m, k) { this.sel = this.sk = k; this.fg = Math.tan(Math.PI * 440 * Math.pow(2, (m - this.n0) / 12) / this.sr); this.fq = 1 / SEL.q; this.fa = 1 / (1 + this.fg * (this.fg + this.fq)); }
-  // 楽譜の自動演奏。list = [秒, 記譜音 (0 = 息を止める, -1 = 息の強さだけ変える), 1 = スラー / 0 = 舌で始める / 2 = 舌で区切る (長さは設定の tCut), 息の倍率, 指を滑らせて移る秒数]
+  // 楽譜の自動演奏。list = [秒, 記譜音 (0 = 息を止める, -1 = 息の強さだけ変える, -2 / -3 = 舌先 / 舌の奥で止めて待つ), 1 = スラー / 0 = 舌で始める / 2 = 舌で区切る (長さは設定の tCut) / 3 = 舌の奥で区切る (kCut), 息の倍率, 指を滑らせて移る秒数]
   // 曲の 6 番目の欄は口の動き。b: 噛む強さ, o: 口の形 (負 = 開く), k: 舌の間にためる息の倍率, h: 舌を当てている時間の倍率
   play(list) { this.free(); this.q = list; this.qi = 0; this.qt = 0; }
   free() { if (this.q) { this.biteT = this.voT = 0; this.vr = 1e9; this.tk = this.th = 1; } this.q = null; }
   tick(dt) {
-    const q = this.q; while (this.qi < q.length && q[this.qi][0] <= this.qt) { const [, m, leg, ex, gl, x] = q[this.qi++]; if (ex) this.ex = ex; if (x) { if ('b' in x) this.biteT = x.b; if ('o' in x) { this.voT = x.o; this.vr = 12; } if ('k' in x) { this.tk = x.k; this.th = x.h; } } if (m > 0) this.noteOn(m, .7, leg === 1, leg === 1 && gl, leg === 2); else if (m === 0) this.noteOff(); else if (m === -2) this.stop(); }
+    const q = this.q; while (this.qi < q.length && q[this.qi][0] <= this.qt) { const [, m, leg, ex, gl, x] = q[this.qi++]; if (ex) this.ex = ex; if (x) { if ('b' in x) this.biteT = x.b; if ('o' in x) { this.voT = x.o; this.vr = 12; } if ('k' in x) { this.tk = x.k; this.th = x.h; } } if (m > 0) this.noteOn(m, .7, leg === 1, leg === 1 && gl, leg === 2 ? 1 : leg === 3 ? 2 : 0); else if (m === 0) this.noteOff(); else if (m <= -2) this.stop(-1 - m); }
     this.qt += dt; if (this.qi >= q.length) this.free();
   }
   noteOff() { this.gate = false; } // 舌を当てて待っているときは、息が抜けるまで当てたまま
   // スタッカート: 舌先をリードに当てて音を止め、次の音まで当てたままにする。息は止めないので、次に舌を離した瞬間に鳴り出す。1 秒たっても次の音が来なければ、そのまま息を抜く
-  stop() { if (!this.gate || this.hold) return; this.cut = this.rise = this.hold = true; this.firm = false; this.tS = .008; if (this.tongue <= 0) this.tx = 0; this.tHold = this.sr; this.ast = [.3, 0, 0, 0]; this.aid = 0; this.abs = .03 * this.sr; this.since = -1e9; }
+  // kind: 1 = 舌先、2 = 舌の奥、3 = ダブルタンギングの順番どおり
+  stop(kind = 1) { if (!this.gate || this.hold || this.backHold) return; if (kind === 3) kind = this.next();
+    if (kind === 2) { this.bc++; this.bS = .004 + .005 * this.p.tSoft; this.bRise = true; if (this.bk <= 0) this.Ps = this.P; this.bHold = this.sr; this.backHold = true; this.aid = this.abs = 0; this.since = -1e9; return; }
+    this.cut = this.rise = this.hold = true; this.firm = false; this.tS = .008; if (this.tongue <= 0) this.tx = 0; this.tHold = this.sr; this.ast = [.3, 0, 0, 0]; this.aid = 0; this.abs = .03 * this.sr; this.since = -1e9; }
   // 奏者の耳: 鳴っている音の高さを測り、口で少しずつ合わせる。合わせた量は音ごとに覚える
   hear(y) {
     this.since++; this.eT++;
@@ -376,8 +395,8 @@ class Clarinet {
     const kA = 1 - Math.exp(-1 / (p.attack * sr)), kR = 1 - Math.exp(-1 / (p.release * sr)), kS = 1 - Math.exp(-1 / (.01 * sr)), kF = 1 / (p.finger * sr), tk = 1 / (p.tOff * sr), sOn = 1 / (.7 * this.tS * sr), sOff = 1 / (this.tS * sr), kT = 1 - Math.exp(-1 / (.003 * sr));
     const fw = p.help ? .4 + .6 * Math.max(0, Math.min(1, (this.note - FIT.n0) / (FIT.n1 - FIT.n0))) : 0, st = p.stiff + fw * (1 - FIT.k) * (FIT.s - p.stiff), lp = p.lip + fw * (1 - FIT.k) * (FIT.l - p.lip) + this.lo;
     // CC の息は 0 で無音。弱い側 (1.5〜2.2 kPa) では、高い音で息を寄せる補助を外していき、自然に消えるようにする
-    const cc = this.cc, Bs = cc === null ? p.breath * this.velGain * this.ex : cc, k0 = cc === null ? 1 : Math.max(0, Math.min(1, (cc - 1.5) / .7)), Be = Bs + k0 * fw * (1 - FIT.kP) * (FIT.P - Bs);
-    const dyn = Math.pow(Bs / Math.max(.01, Be), .8) * Math.pow(cc === null ? this.ex : cc / 3.8, 1.5);
+    const cc = this.cc, kg = this.syl === 2 ? 1 - this.soft * Math.exp(-this.sylN / (.15 * sr)) : 1, Bs = (cc === null ? p.breath * this.velGain * this.ex : cc) * kg, k0 = cc === null ? 1 : Math.max(0, Math.min(1, (cc - 1.5) / .7)), Be = Bs + k0 * fw * (1 - FIT.kP) * (FIT.P - Bs);
+    const dyn = Math.pow(Bs / Math.max(.01, Be), .8) * Math.pow((cc === null ? this.ex : cc / 3.8) * kg, 1.5); // kg: k は t ほど強く出られず、100 ms ほどかけて戻る
     const lg = LIG[p.lig], wr = 2 * Math.PI * Math.pow(18.5 / p.len, .6) * lg[1] * (.95 + .083 * p.tight) * (2200 + 700 * st + 300 * lp + FR2 * Math.max(0, this.note - 90) / 6 + (this.note === 90 ? 150 : 0)) / sr, hi = Math.max(0, Math.min(1, (this.note - 81) / 3)), gr = (.8 + .4 * lp + lg[0] + .12 * (.6 - p.tight)) * (1 - .3 * hi - GR2 * (this.note === 90 ? 1 : Math.max(0, Math.min(1, (this.note - 90) / 4)))), sup = 1 + (this.note < 71 ? 0 : .06) + .12 * hi;
     // 声道の共鳴: 高音ほど、鳴らす音の高さに合わせて口の中を響かせる
     const top = Math.max(0, Math.min(1, (this.note - 90) / 2)); // 記譜 F♯6 より上は口の共鳴をさらに鋭く強くする
@@ -395,9 +414,14 @@ class Clarinet {
         this.ph += p.vibRate / sr; if (this.ph > 1) this.ph -= 1;
         const vib = p.vibDepth * Math.sin(2 * Math.PI * this.ph);
         const tgt = this.gate ? Be * sup * (1 + .1 * vib) : 0;
-        const aid = this.aid > 0; if (aid) this.aid--; if (this.abs > 0) this.abs--;
+        const aid = this.aid > 0; if (aid) this.aid--; if (this.abs > 0) this.abs--; this.sylN++;
         // 舌がリードを押さえている間は音にならないので、息は先にたまっている (tong = 離す瞬間までにためる割合)
-        if (this.tongue === 1 && this.gate) { this.P += (Math.min(tgt * (this.cut ? 1 : p.tong) * this.tk, cap) - this.P) * kT; this.fw = fw; this.cents = this.centsT; }
+        if (this.bk > 0 || this.bRise) { // 舌の奥がふさいでいる間。肺の側の圧力は保たれ (離したときにリードが閉じたままにならない強さまで)、口の中の圧力は、狭いすき間から入る息とリードへ出ていく息の差で決まる
+          this.Ps += this.gate ? (Math.min(tgt, cap) - this.Ps) * kT : -this.Ps * kR; const G = (1 - this.bk) ** 2 * BACK.S * Math.sqrt(2000 / (1.16 * Math.max(.02, Math.abs(this.Ps - this.P)))), K = 1.16 * this.c * this.c / (1000 * BACK.V * sr);
+          this.P = Math.max(0, (this.P + K * (G * this.Ps - Math.max(0, this.flow) * .1 / (1.16 * this.c))) / (1 + K * G));
+          if (this.bRise) { this.bk = Math.min(1, this.bk + 1 / (this.bS * sr)); if (this.bk >= 1) this.bRise = false; } else if (this.backHold && !this.gate && this.Ps < .2) { this.backHold = false; this.bHold = 0; } else if (this.bHold > 0) { if (--this.bHold <= 0 && this.backHold) { this.gate = false; this.bHold = 1e12; } } else if ((this.bk -= 1 / (this.bS * sr)) < 0) this.bk = 0;
+          this.Pmin = Math.min(this.Pmin, this.P);
+        } else if (this.tongue === 1 && this.gate) { this.P += (Math.min(tgt * (this.cut ? 1 : p.tong) * this.tk, cap) - this.P) * kT; this.fw = fw; this.cents = this.centsT; }
         else this.P += ((aid ? tgt * (1 + this.ast[2]) : tgt) - this.P) * (this.gate ? kA : kR);
         if (this.rise) { const x = this.tx = Math.min(1, this.tx + sOn); this.tongue = x * x * (3 - 2 * x); if (x >= 1) this.rise = false; } // 舌先が触れ始めてから、止めきるまで
         else if (this.hold && !this.gate && this.P < .2) { this.hold = false; this.tHold = 0; } else if (this.tHold > 0) { if (--this.tHold <= 0 && this.hold) { this.gate = false; this.tHold = 1e12; } } else if (this.tongue > 0) { if (this.cut) { const x = this.tx = Math.max(0, this.tx - sOff); this.tongue = x * x * (3 - 2 * x); } else this.tongue = Math.max(0, this.tongue - tk); }
@@ -430,12 +454,12 @@ class Clarinet {
   // 口の動き (表示用)。rel と aim は前回呼んでからの最大値
   mouth() {
     const p = this.p, n = this.note, hi = Math.max(0, Math.min(1, (n - 81) / 3)), top = Math.max(0, Math.min(1, (n - 88) / 4));
-    const o = { P: this.P, F: REED.F * (.6 + .8 * (p.lip + this.lo)) * Math.sqrt(p.tip / 1.195), hi, top, rel: this.rk, aim: this.sk, tone: this.tG, f: 440 * Math.pow(2, (n - this.n0) / 12), tongue: this.gate ? this.tongue : 0, xg: this.xg, eq: this.eq, bite: this.bw, gl: this.gl ? 1 : 0, note: this.gl ? this.np : n, tc: this.tc, fl: Math.max(0, this.fl) * .1 / (1.16 * this.c) * 6e4, pc: this.pc + (this.pcH - this.pc) * this.fw };
-    this.rk = this.abs > 0 && (this.ast[0] > .8 || this.ast[2]) ? this.ast[0] : 0; this.sk = this.sel; return o;
+    const o = { P: this.P, F: REED.F * (.6 + .8 * (p.lip + this.lo)) * Math.sqrt(p.tip / 1.195), hi, top, rel: this.rk, aim: this.sk, tone: this.tG, f: 440 * Math.pow(2, (n - this.n0) / 12), tongue: this.gate ? this.tongue : 0, xg: this.xg, eq: this.eq, bite: this.bw, gl: this.gl ? 1 : 0, note: this.gl ? this.np : n, tc: this.tc, back: this.gate ? this.bk : 0, bc: this.bc, low: Math.min(this.P, this.Pmin), fl: Math.max(0, this.fl) * .1 / (1.16 * this.c) * 6e4, pc: this.pc + (this.pcH - this.pc) * this.fw };
+    this.rk = this.abs > 0 && (this.ast[0] > .8 || this.ast[2]) ? this.ast[0] : 0; this.sk = this.sel; this.Pmin = 99; return o;
   }
   reset() {
     this.mR.fill(0); this.mb = this.mB = this.e1 = this.e2 = this.eOld = this.f1 = this.f2 = this.sel = this.tn = this.tn2 = this.nz = 0; this.mg = this.lev = 1; this.eS = this.eM = 1e-4; if (!isFinite(this.centsT)) this.centsT = 0; this.cents = this.centsT; this.f.fill(0); this.b.fill(0); for (const h of this.H) h.u = h.vL = h.iL = h.pp = 0; for (const l of this.L) l.a = l.b = 0;
-    for (const l of this.lp) l.z1 = l.z2 = 0; this.o = [0, 0, 0, 0]; this.h = 1; this.t1 = this.t2 = this.flow = this.fl = this.v = this.pr = this.P = this.dc = this.dcx = this.eI = this.eP = this.lastU = 0;
+    for (const l of this.lp) l.z1 = l.z2 = 0; this.o = [0, 0, 0, 0]; this.h = 1; this.t1 = this.t2 = this.flow = this.fl = this.v = this.pr = this.P = this.Ps = this.bk = this.dc = this.dcx = this.eI = this.eP = this.lastU = 0;
   }
   // 管内の圧力分布 (表示用)
   profile(a) { const n = a.length; for (let i = 0; i < n; i++) { const j = Math.round(i / (n - 1) * (this.n - 1)); a[i] = this.f[j] + this.b[j]; } return a; }
